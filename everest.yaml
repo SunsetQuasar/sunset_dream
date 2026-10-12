@@ -1,0 +1,26 @@
+- Name: sunset_dream
+  DLL: bin/sunset_dream.dll
+  Version: 0.1.0
+  Dependencies:
+  - Name: EverestCore
+    Version: 1.5421.0
+  - Name: FlaglinesAndSuch
+    Version: 1.6.30
+  - Name: FemtoHelper
+    Version: 1.13.9
+  - Name: DJMapHelper
+    Version: 1.13.4
+  - Name: CrystallineHelper
+    Version: 1.16.6
+  - Name: MaxHelpingHand
+    Version: 1.35.2
+  - Name: VivHelper
+    Version: 1.14.10
+  - Name: Aqua
+    Version: 1.1.11
+  - Name: StyleMaskHelper
+    Version: 1.3.3
+  - Name: CommunalHelper
+    Version: 1.22.0
+  - Name: FrostHelper
+    Version: 1.67.4

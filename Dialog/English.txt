@@ -1,0 +1,12 @@
+sunsetquasar_dreammap_menu=Dream Menu
+sunsetquasar_dreammap_menu_wakeup=Wake Up
+
+sunsetquasar_dreammap_menu_title=DREAM MENU
+sunsetquasar_dreammap_menu_sub_effects=Effects
+
+sunsetquasar_dreammap_menu_remove=(Remove)
+
+sunsetquasar_dreammap_menu_effects_ddash=Pink Hair
+sunsetquasar_dreammap_menu_effects_astronaut=Astronaut
+sunsetquasar_dreammap_menu_effects_bouncy=Placeholder
+sunsetquasar_dreammap_menu_effects_ethereal=Ethereal
