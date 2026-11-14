@@ -30,7 +30,11 @@ internal class Ethereal : IPlayerEffect
 
     public void Apply(Level level)
     {
+        RemoveTileCollision(level);
+    }
 
+    public void RemoveTileCollision(Level level)
+    {
         VirtualMap<bool> data = level.SolidTiles.Grid.Data;
         Rectangle bounds = level.Session.LevelData.TileBounds;
         bounds.X -= level.TileBounds.X;
@@ -43,7 +47,7 @@ internal class Ethereal : IPlayerEffect
                 if (!data.AnyInSegment(segx, segy))
                 {
                     continue;
-                } 
+                }
                 else
                 {
                     for (int x = segx * SegmentSize; x < Math.Min((segx + 1) * SegmentSize, data.Columns); x++)
@@ -59,6 +63,12 @@ internal class Ethereal : IPlayerEffect
                     }
                 }
             }
+        }
+
+        foreach(VertexLight light in level.Lighting.lights)
+        {
+            light?.Dirty = true;
+            light?.HandleGraphicsReset();
         }
     }
 
@@ -78,6 +88,12 @@ internal class Ethereal : IPlayerEffect
         {
             player.Die(Vector2.Zero);
         }
+
+        foreach (VertexLight light in level.Lighting.lights)
+        {
+            light?.Dirty = true;
+            light?.HandleGraphicsReset();
+        }
     }
 
     public void Render(EffectComponent component)
@@ -90,6 +106,18 @@ internal class Ethereal : IPlayerEffect
     public static void Load()
     {
         IL.Celeste.LightingRenderer.DrawLightOccluders += LightingRenderer_DrawLightOccluders;
+        Everest.Events.Level.OnLoadLevel += Level_OnLoadLevel;
+    }
+
+    private static void Level_OnLoadLevel(Level level, Player.IntroTypes playerIntro, bool isFromLoader)
+    {
+        if (level.Tracker.GetEntity<Player>() is Player player)
+        {
+            if (EffectComponent.Get(player).Effect is Ethereal ethereal && ethereal.Name == "ethereal")
+            {
+                ethereal.RemoveTileCollision(level);
+            }
+        }
     }
 
     private static void LightingRenderer_DrawLightOccluders(MonoMod.Cil.ILContext il)
@@ -122,5 +150,6 @@ internal class Ethereal : IPlayerEffect
     public static void Unload()
     {
         IL.Celeste.LightingRenderer.DrawLightOccluders -= LightingRenderer_DrawLightOccluders;
+        Everest.Events.Level.OnLoadLevel -= Level_OnLoadLevel;
     }
 }

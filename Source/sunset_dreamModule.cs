@@ -17,188 +17,6 @@ using System.Collections.Generic;
 
 namespace Celeste.Mod.sunset_dream;
 
-public class StupidBullshitEntity : Entity
-{
-    public class DelayedCameraRequest(Player player, bool error) : Entity(Vector2.Zero)
-    {
-        public readonly Player Player = player;
-        public readonly bool Error = error;
-
-        public override void Awake(Scene scene)
-        {
-            base.Awake(scene);
-            //(Scene as Level)?.DoScreenWipe(wipeIn: true);
-            (Scene as Level).Camera.Position = Player.CameraTarget;
-            Add(new Coroutine(TASHelperCameraPatch()));
-            Player.StateMachine.State = 0;
-            if (Error)
-            {
-                Scene.Add(new MiniTextbox("FEMTOHELPER_ERRORHANDLER_INVALID_ROOM"));
-            }
-        }
-
-        public IEnumerator TASHelperCameraPatch()
-        {
-            Player player = Scene.Tracker.GetEntity<Player>();
-            if (player == null) yield break;
-            Level level = Scene as Level;
-            level.Camera.Position = Player.CameraTarget;
-            level.Zoom = 40;
-            level.ZoomFocusPoint = player.Center - level.Camera.Position;
-            yield return null;
-            level.Camera.Position = Player.CameraTarget;
-            player.StateMachine.state = Player.StDummy;
-            yield return level.ZoomBack(1.5f);
-            player.StateMachine.state = Player.StNormal;
-        }
-
-        public override void Render()
-        {
-            base.Render();
-        }
-    }
-
-    public StupidBullshitEntity(Player player) : base()
-    {
-        player.Add(new Coroutine(WakeUpRoutine(player))
-        {
-            UseRawDeltaTime = true
-        });
-    }
-
-    public IEnumerator WakeUpRoutine(Player player)
-    {
-        Level level = player.SceneAs<Level>();
-        player.StateMachine.state = Player.StDummy;
-        if(EffectComponent.Get(player) is { } ec && ec.Effect is not null)
-        {
-            //wait a frame because bullshit :middle_finger: fuck youuuu "look at my lock modes!"
-            yield return null;
-            ec.ApplyEffect(null);
-            yield return 1.5f;
-        }
-        const float timeFactor = 0.0005f;
-
-        TimeRateModifier timeRateModifier = new(timeFactor, true);
-        player.Add(timeRateModifier);
-        Audio.Play("event:/modded/sunset_dream/wakeup");
-        level.PauseLock = true;
-        yield return level.ZoomTo(player.Center - level.Camera.Position, 40, 1.5f / (1 / timeFactor));
-        Tp(timeRateModifier);//level.DoScreenWipe(wipeIn: false, new Action(Tp));
-        level.PauseLock = false;
-
-        yield return null;
-    }
-
-    public void Tp(TimeRateModifier timeRateModifier)
-    {
-        Player player = Scene.Tracker.GetEntity<Player>();
-        if (player == null || Scene == null) return;
-        timeRateModifier.Multiplier = 1f;
-        player.Remove(timeRateModifier);
-        Level level = Scene as Level;
-        level.Session.Dreaming = false;
-        level.OnEndOfFrame += () =>
-        {
-            string RoomName = "center-" + sunset_dreamModule.SaveData.DreamCount.ToString();
-            int SpawnIndex = 0;
-            sunset_dreamModule.SaveData.DreamCount++;
-            if (level.Session.MapData.Get("center-" + sunset_dreamModule.SaveData.DreamCount.ToString()) == null) sunset_dreamModule.SaveData.DreamCount = 0;
-
-            Vector2 pos, playerDelta;
-            Leader leader;
-
-            //what is this?
-            //new Vector2(level.LevelOffset.X + level.Bounds.Width - player.X, player.Y - level.LevelOffset.Y);
-            Vector2 levelOffset = level.LevelOffset;
-            Vector2 vector2 = level.Camera.Position - level.LevelOffset;
-            pos = player.Position;
-
-            leader = player.Get<Leader>();
-            foreach (Follower item in leader.Followers.Where(f => f.Entity != null))
-            {
-                item.Entity.AddTag(Tags.Global);
-                level.Session.DoNotLoad.Add(item.ParentEntityID);
-            }
-
-            Holdable hold = player.Holding;
-
-            player.Drop();
-
-            Vector2 cameraDelta = level.Camera.Position - pos;
-            int dashes = player.Dashes;
-            level.Remove(player);
-            level.UnloadLevel();
-            bool error = true;
-            LevelData newLevelData = level.Session.MapData.Get(RoomName);
-            if (newLevelData != null)
-            {
-                level.Session.Level = RoomName;
-                error = false;
-            }
-            else
-            {
-                foreach (var d in level.Session.MapData.Levels.Where(d => d.Name.Trim() == RoomName))
-                {
-                    level.Session.Level = d.Name;
-                    error = false;
-                }
-            }
-
-
-            level.Session.RespawnPoint = level.Session.LevelData.Spawns[Calc.Clamp(SpawnIndex, 0, level.Session.LevelData.Spawns.Count - 1)];
-
-            level.Session.FirstLevel = false;
-            level.Add(player);
-            level.LoadLevel(Player.IntroTypes.Transition);
-
-
-            player.Position = level.Session.RespawnPoint.Value;
-
-            playerDelta = player.Position - pos;
-            level.Camera.Position = player.Position + cameraDelta;
-            if (level.Camera.Position.X < level.Bounds.Left) level.Camera.Position = new Vector2(level.Bounds.Left, level.Camera.Position.Y);
-            if (level.Camera.Position.Y < level.Bounds.Top) level.Camera.Position = new Vector2(level.Camera.Position.X, level.Bounds.Top);
-            if (level.Camera.Position.X + 320 > level.Bounds.Right) level.Camera.Position = new Vector2(level.Bounds.Right, level.Camera.Position.Y);
-            if (level.Camera.Position.Y + 180 > level.Bounds.Bottom) level.Camera.Position = new Vector2(level.Camera.Position.X, level.Bounds.Bottom);
-
-            //player.Facing = Calc.Random.Choose<Facings>(Facings.Left, Facings.Right);
-            player.Hair.MoveHairBy(level.LevelOffset - levelOffset);
-            /*
-                if (level.Wipe != null)
-                {
-                    level.Wipe.Cancel();
-                }
-                */
-            player.Visible = true;
-            player.Sprite.Visible = true;
-
-            if (hold != null)
-            {
-                hold.Entity.Position += playerDelta;
-                hold.Entity.RemoveTag(Tags.Global);
-            }
-
-            foreach (Follower item2 in leader.Followers.Where(f => f.Entity != null))
-            {
-                item2.Entity.Position += playerDelta;
-                item2.Entity.RemoveTag(Tags.Global);
-                level.Session.DoNotLoad.Remove(item2.ParentEntityID);
-            }
-            for (int i = 0; i < leader.PastPoints.Count; i++)
-            {
-                leader.PastPoints[i] += playerDelta;
-            }
-            leader.TransferFollowers();
-            level.Session.SetFlag("transition_assist", true);
-            player.Speed = Vector2.Zero;
-            //level.DoScreenWipe(wipeIn: true);
-            level.Zoom = 40;
-            level.ZoomFocusPoint = player.Center - level.Camera.Position;
-            level.Add(new DelayedCameraRequest(player, error));
-        };
-    }
-}
 public class sunset_dreamModule : EverestModule
 {
     [ModImportName("ExtendedVariantMode")]
@@ -237,10 +55,10 @@ public class sunset_dreamModule : EverestModule
         Instance = this;
 #if DEBUG
         // debug builds use verbose logging
-        Logger.SetLogLevel(nameof(sunset_dreamModule), LogLevel.Verbose);
+        Logger.SetLogLevel(nameof(sunset_dream), LogLevel.Verbose);
 #else
         // release builds use info logging to reduce spam in log files
-        Logger.SetLogLevel(nameof(sunset_dreamModule), LogLevel.Info);
+        Logger.SetLogLevel(nameof(sunset_dream), LogLevel.Info);
 #endif
     }
 
@@ -248,8 +66,22 @@ public class sunset_dreamModule : EverestModule
 
     public override void LoadContent(bool firstLoad)
     {
-        EffectComponent.LoadContent();
+        LifecycleMethods.OnLoadContent(firstLoad);
     }
+
+#if DEBUG
+    [Command("sunset_dream_reload_shaders", "reload sunset_dream shaders")]
+    public static void ReloadShaders()
+    {
+        EffectComponent.effectShader?.Dispose();
+        EffectComponent.effectShader = null;
+
+        SnapshotManager.snapshotShader?.Dispose();
+        SnapshotManager.snapshotShader = null;
+
+        LifecycleMethods.OnLoadContent(false);
+    }
+#endif
 
     public override void Load()
     {
@@ -264,6 +96,8 @@ public class sunset_dreamModule : EverestModule
         EffectStorage.Load();
         Ethereal.Load();
 
+        LifecycleMethods.OnLoad();
+
         typeof(ExtendedVariantInterop).ModInterop();
     }
 
@@ -272,10 +106,10 @@ public class sunset_dreamModule : EverestModule
         EffectComponent.GetEffect();
     }
 
-    private void Level_Pause(On.Celeste.Level.orig_Pause orig, Level self, int startIndex, bool minimal, bool quickReset)
+    private static void Level_Pause(On.Celeste.Level.orig_Pause orig, Level self, int startIndex, bool minimal, bool quickReset)
     {
         orig(self, startIndex, minimal, quickReset);
-        if(self.Entities.ToAdd.FirstOrDefault(e => e is TextMenu) is TextMenu textMenu && _tempButton is { } b)
+        if (self.Entities.ToAdd.FirstOrDefault(e => e is TextMenu) is TextMenu textMenu && _tempButton is { } b)
         {
             b.Pressed(() =>
             {
@@ -319,19 +153,25 @@ public class sunset_dreamModule : EverestModule
             level.Unpause();
             Player player = level.Tracker.GetEntity<Player>();
             if (player == null) return;
-            level.Add(new StupidBullshitEntity(player));
+            Audio.SetMusic(null);
+            player.Add(new Coroutine(Teleportation.ZoomTeleport(player, null))
+            {
+                UseRawDeltaTime = true
+            });
         }));
 
         menu.Add(new TextMenu.SubHeader(Dialog.Clean("sunsetquasar_dreammap_menu_sub_effects"), topPadding: true));
 
-        foreach(KeyValuePair<string, Type> kvp in IPlayerEffect._effectGenerators)
+        bool hasAnyEffect = false;
+        foreach (var (name, _) in IPlayerEffect._effectGenerators)
         {
+            if (!Session.UnlockedEffects.Contains(name)) continue;
+            hasAnyEffect = true;
             Player player = level.Tracker.GetEntity<Player>();
             EffectComponent ec = EffectComponent.Get(player);
-            string name = kvp.Key;
             string buttonName = Dialog.Clean($"sunsetquasar_dreammap_menu_effects_{name}");
             Color buttonColor = Color.White;
-            if((ec.Effect?.Name ?? "") == name)
+            if ((ec.Effect?.Name ?? "") == name)
             {
                 buttonName += " " + Dialog.Clean("sunsetquasar_dreammap_menu_remove");
                 buttonColor = Color.Goldenrod;
@@ -339,7 +179,7 @@ public class sunset_dreamModule : EverestModule
             menu.Add(new TextMenuExt.ButtonExt(buttonName) { TextColor = buttonColor }.Pressed(() =>
             {
                 level.Unpause();
-                
+
                 if (player == null) return;
                 if (ec is not null)
                 {
@@ -353,6 +193,14 @@ public class sunset_dreamModule : EverestModule
                     }
                 }
             }));
+        }
+
+        if (!hasAnyEffect)
+        {
+            menu.Add(new TextMenu.Button(Dialog.Clean("sunsetquasar_dreammap_menu_no_effects"))
+            {
+                Disabled = true
+            });
         }
 
         menu.OnESC = (menu.OnCancel = [MethodImpl(MethodImplOptions.NoInlining)] () =>
@@ -384,5 +232,7 @@ public class sunset_dreamModule : EverestModule
         IPlayerEffect.Unload();
         EffectStorage.Unload();
         Ethereal.Unload();
+
+        LifecycleMethods.OnUnload();
     }
 }

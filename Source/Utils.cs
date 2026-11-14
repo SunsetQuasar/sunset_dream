@@ -8,6 +8,8 @@ namespace Celeste.Mod.sunset_dream;
 
 internal static class Utils
 {
+    public static int GameplayHeight => GameplayBuffers.Gameplay?.Height ?? Celeste.GameHeight;
+    public static int GameplayWidth => GameplayBuffers.Gameplay?.Width ?? Celeste.GameWidth;
     public static bool TrySquishWiggleNoPusher(this Actor actor, int wiggleX = 3, int wiggleY = 3)
     {
         for (int i = 0; i <= wiggleX; i++)

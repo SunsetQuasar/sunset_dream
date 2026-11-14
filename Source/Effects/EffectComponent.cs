@@ -1,7 +1,9 @@
-﻿using Microsoft.Xna.Framework;
+﻿using Celeste.Mod.Roslyn.ModLifecycleAttributes;
+using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Monocle;
 using System;
+using System.Collections;
 
 namespace Celeste.Mod.sunset_dream.Effects;
 
@@ -58,7 +60,7 @@ public class EffectComponent : Component
             sfx.Play(SFX.game_10_glider_emancipate);
             sfx.instance.setPitch(1f);
         }
-        Dust.BurstFG(Center, Calc.Random.NextAngle(), 32, 8);
+        Dust.BurstFG(Center, 45 * Calc.DegToRad, 32, 8);
 
         level.ParticlesFG.Emit(TransformSmoke, 8, Center, new Vector2(Calc.Random.Range(-4, 4), Calc.Random.Range(-4, 4)));
         level.ParticlesFG.Emit(Transform, 6, Center, new Vector2(Calc.Random.Range(-4, 4), Calc.Random.Range(-4, 4)));
@@ -163,7 +165,8 @@ public class EffectComponent : Component
         }
     }
 
-    public static void LoadContent()
+    [OnLoadContent]
+    public static void LoadContent(bool firstLoad)
     {
         GetEffect();
     }
@@ -185,6 +188,8 @@ public class EffectComponent : Component
             return;
         }
 
+
+
         effectRenderTarget ??= VirtualContent.CreateRenderTarget(
             "sunset_dream/effect_render_target",
             GameplayBuffers.Gameplay?.Width ?? Celeste.GameWidth,
@@ -202,7 +207,7 @@ public class EffectComponent : Component
             Engine.Graphics.GraphicsDevice.Clear(Color.Transparent);
 
             Vector2 position = self.Position;
-            self.Position = level.WorldToScreen(self.Position) / 6;
+            self.Position -= level.Camera.Position;
             Vector2 delta = self.Position - position;
             self.Hair.MoveHairBy(delta);
             orig(self);
@@ -220,6 +225,7 @@ public class EffectComponent : Component
         effectShader.Parameters["ModAlphaCoeff"].SetValue(mod.AlphaCoeff);
         effectShader.Parameters["ModConsts"].SetValue(mod.Consts);
         effectShader.Parameters["AlphaRandom"].SetValue(alpha_percent);
+
         using (new TemporarySpriteBatchBuilder().WithCustomEffect(effectShader).Use())
             Draw.SpriteBatch.Draw(
                 effectRenderTarget,
@@ -230,5 +236,101 @@ public class EffectComponent : Component
     public static void Unload()
     {
         On.Celeste.Player.Render -= RenderEffectShader;
+    }
+
+    public class EffectGet : Entity
+    {
+        public float Alpha, ButtonTimerEase;
+        public bool Waiting;
+        public EffectGet(string effect, Player player) : base()
+        {
+            AddTag(Tags.FrozenUpdate | TagsExt.SubHUD);
+            Add(new Coroutine(EffectGivenRoutine(effect, player)));
+        }
+
+        public IEnumerator EffectGivenRoutine(string effect, Player player)
+        {
+            Level level = player.Scene as Level;
+            player.StateMachine.State = Player.StDummy;
+            level.Frozen = true;
+            level.PauseLock = true;
+
+            Audio.Play("event:/modded/sunset_dream/unlock_effect");
+
+            var unlockTitle = new AreaCompleteTitle(new Vector2(Engine.Width / 2f, (Engine.Height * 0.75f) + 64), Dialog.Clean("sunsetquasar_dreammap_scene_effect_get"), 1, false)
+            {
+                Tag = Tags.FrozenUpdate | TagsExt.SubHUD
+            };
+            var unlockName = new AreaCompleteTitle(new Vector2(Engine.Width / 2f, (Engine.Height * 0.75f) + 160), Dialog.Clean($"sunsetquasar_dreammap_menu_effects_{effect}"), 2, true)
+            {
+                Tag = Tags.FrozenUpdate | TagsExt.SubHUD
+            };
+
+            level.Add(unlockTitle);
+            level.Add(unlockName);
+
+            Tween.Set(this, Tween.TweenMode.Oneshot, 0.35f, Ease.SineInOut, (t) =>
+            {
+                Alpha = t.Eased;
+            });
+            yield return 0.35f;
+            Waiting = true;
+            while (!Input.MenuConfirm.Pressed)
+            {
+                yield return null;
+            }
+            Waiting = false;
+            Tween.Set(this, Tween.TweenMode.Oneshot, 0.35f, Ease.SineInOut, (t) =>
+            {
+                Alpha = 1 - t.Eased;
+                unlockTitle?.Alpha = 1 - t.Eased;
+                unlockName?.Alpha = 1 - t.Eased;
+            });
+            yield return 0.35f;
+            level.PauseLock = false;
+            level.Frozen = false;
+            player.StateMachine.State = Player.StNormal;
+            unlockTitle?.RemoveSelf();
+            unlockName?.RemoveSelf();
+        }
+
+        public override void Update()
+        {
+            base.Update();
+            ButtonTimerEase = Calc.Approach(ButtonTimerEase, Waiting ? 1f : 0f, Engine.DeltaTime * 4f);
+        }
+
+        public override void Render()
+        {
+            base.Render();
+
+            Draw.Rect(new Vector2(-1, (Engine.Height * 0.75f) + 64 - 96), Engine.Width + 1, (Engine.Height * 0.25f) - 64 + 96 + 1, Color.Black * 0.5f * Alpha);
+
+            if (ButtonTimerEase <= 0) return;
+
+            MTexture mTexture = Input.GuiButton(Input.MenuConfirm, Input.PrefixMode.Latest);
+            Vector2 vector = new(1920f - 30f - mTexture.Width, 1080f - 30f - mTexture.Height);
+            float num = ButtonTimerEase * ButtonTimerEase;
+            float num2 = 0.9f + ButtonTimerEase * 0.1f;
+            for (int i = -1; i <= 1; i++)
+            {
+                for (int j = -1; j <= 1; j++)
+                {
+                    if (i != 0 && j != 0)
+                    {
+                        mTexture.DrawCentered(vector + new Vector2(i, j), Color.Black * num * num * num * num, Vector2.One * num2);
+                    }
+                }
+            }
+            mTexture.DrawCentered(vector, Color.White * num, Vector2.One * num2);
+        }
+    }
+
+    public static void GiveEffect(string effect, Player player)
+    {
+        if (IPlayerEffect._effectGenerators.ContainsKey(effect) && sunset_dreamModule.Session.UnlockedEffects.Add(effect))
+        {
+            (player.Scene as Level).Add(new EffectGet(effect, player));
+        }
     }
 }
