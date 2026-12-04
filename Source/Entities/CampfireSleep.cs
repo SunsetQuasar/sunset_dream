@@ -76,19 +76,21 @@ public class CampfireSleep : CutsceneEntity
 
     public override void OnEnd(Level level)
     {
+        Get<Coroutine>()?.RemoveSelf();
         if (WasSkipped) Teleport = true;
         player.DummyAutoAnimate = false;
         if (Teleport)
         {
             player.Add(new Coroutine(Teleportation.PixelateTeleport(player, "a_00", true, 0, true)));
-        } 
-        else
+        } else
         {
             player.StateMachine.State = Player.StNormal;
-            if (WasSkipped && bonfire != null)
-            {
-                player.MoveToX(bonfire.X - 24f);
-            }
+        }
+        
+        if (WasSkipped && bonfire != null) {
+            player.MoveToX(bonfire.X - 24f);
+            player.Sprite.Play("sleep");
+            player.Sprite.SetAnimationFrame(player.Sprite.CurrentAnimationTotalFrames - 1);
         }
     }
 }

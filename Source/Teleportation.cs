@@ -104,6 +104,8 @@ public static class Teleportation
         Level level = player.SceneAs<Level>();
         SnapshotManager.Get(level);
         player.StateMachine.state = Player.StDummy;
+        //kill all talk component UI but it's okay because we're leaving anyway
+        level.Entities.FindAll<TalkComponent.TalkComponentUI>().ForEach(t => t.RemoveSelf());
         if (EffectComponent.Get(player) is { } ec && ec.Effect is not null)
         {
             //wait a frame because bullshit :middle_finger: fuck youuuu "look at my lock modes!"

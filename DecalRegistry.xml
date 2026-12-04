@@ -1,0 +1,9 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<decals>
+  <decal path="sunsetquasar/dreammap/grass/uprightgrass_a">
+    <banner speed="2" amplitude="2" sliceSize="1" sliceSinIncrement="0.05" easeDown="false" offset="-2" onlyIfWindy="false" />
+  </decal>
+  <decal path="sunsetquasar/dreammap/grass/algae*">
+    <banner speed="2" amplitude="2" sliceSize="1" sliceSinIncrement="0.05" easeDown="false" offset="-2" onlyIfWindy="false" />
+  </decal>
+</decals>

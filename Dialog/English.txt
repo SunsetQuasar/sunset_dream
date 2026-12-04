@@ -1,5 +1,11 @@
+sunsetquasar_dreammap_map=Dreams of Mt. Celeste
+sunsetquasar_dreammap_map_postcard={# ffffff}Warning!{#}{n}{# ffffff}This map is intended to be played in a single session. Progress is only saved using {ph_highlight 660022}{#FFEEAA}Save and Quit.{#}{ph_highlight}{n}{# ffffff}When dreaming, the {# FFEEAA}Dream Menu {# ffffff}option becomes available on the pause menu.{#}
+
 sunsetquasar_dreammap_menu=Dream Menu
 sunsetquasar_dreammap_menu_wakeup=Wake Up
+sunsetquasar_dreammap_menu_wakeupconfirm_header= WAKE UP?
+sunsetquasar_dreammap_menu_wakeupconfirm_confirm= Yes
+sunsetquasar_dreammap_menu_wakeupconfirm_cancel= Cancel
 
 sunsetquasar_dreammap_menu_title=DREAM MENU
 sunsetquasar_dreammap_menu_sub_effects=Effects
@@ -9,7 +15,14 @@ sunsetquasar_dreammap_menu_no_effects=(none)
 
 sunsetquasar_dreammap_menu_effects_ddash=Pink Hair
 sunsetquasar_dreammap_menu_effects_astronaut=Astronaut
-sunsetquasar_dreammap_menu_effects_bouncy=Placeholder
+sunsetquasar_dreammap_menu_effects_bouncy=Bouncy
+sunsetquasar_dreammap_menu_effects_beacon=Beacon
+sunsetquasar_dreammap_menu_effects_sharpnail=Sharp Nail
 sunsetquasar_dreammap_menu_effects_ethereal=Ethereal
+sunsetquasar_dreammap_menu_effects_tiny=Tiny
 
 sunsetquasar_dreammap_scene_effect_get=Effect Get!
+
+sunsetquasar_dreammap_poem_A=Locked in Fire
+sunsetquasar_dreammap_poem_B=Disconnect
+sunsetquasar_dreammap_poem_C=Other Side of The Moon

@@ -33,6 +33,7 @@ public class EffectComponent : Component
     public override void Update()
     {
         base.Update();
+        level = Entity?.SceneAs<Level>();
         Effect?.Update(this);
     }
     public override void Render()
@@ -98,56 +99,11 @@ public class EffectComponent : Component
         return newEff;
     }
 
-    private static ParticleType transform;
-    private static ParticleType transformSmoke;
+    public static ParticleType Transform;
+    public static ParticleType TransformSmoke;
 
     private const string transformTexture = "particles/sunsetquasar/dreammap/transform";
     private const string transformSmokeTexture = "particles/sunsetquasar/dreammap/transformSmoke";
-
-    public static ParticleType Transform => transform ??= new()
-    {
-        Source = GFX.Game[transformTexture] ?? throw new Exception($"{nameof(Transform)}: Source MTexture {transformTexture} returned null! Maybe lazy loaded way too early?"),
-        SpeedMin = 40,
-        SpeedMax = 80,
-        Friction = 80,
-        Color = Color.LightCoral,
-        Color2 = Color.LightBlue,
-        ColorMode = ParticleType.ColorModes.Choose,
-        FadeMode = ParticleType.FadeModes.Late,
-        SpinFlippedChance = true,
-        SpinMin = 6,
-        SpinMax = 12,
-        LifeMin = 0.8f,
-        LifeMax = 1.2f,
-        ScaleOut = true,
-        RotationMode = ParticleType.RotationModes.Random,
-        Size = 0.8f,
-        SizeRange = 0.4f,
-        Direction = 0f,
-        DirectionRange = 360f,
-    };
-    public static ParticleType TransformSmoke => transformSmoke ??= new()
-    {
-        Source = GFX.Game[transformSmokeTexture] ?? throw new Exception($"{nameof(Transform)}: Source MTexture {transformSmokeTexture} returned null! Maybe lazy loaded way too early?"),
-        SpeedMin = 30,
-        SpeedMax = 60,
-        Friction = 120,
-        Color = Color.AliceBlue,
-        Color2 = Color.Bisque,
-        ColorMode = ParticleType.ColorModes.Choose,
-        FadeMode = ParticleType.FadeModes.Linear,
-        SpinFlippedChance = true,
-        SpinMin = 4,
-        SpinMax = 8,
-        LifeMin = 1.2f,
-        LifeMax = 1.6f,
-        ScaleOut = false,
-        RotationMode = ParticleType.RotationModes.Random,
-        Size = 1.1f,
-        SizeRange = 0.1f,
-        Direction = 0f,
-        DirectionRange = 360f,
-    };
 
     internal static Effect effectShader;
     internal static RenderTarget2D effectRenderTarget;
@@ -169,6 +125,55 @@ public class EffectComponent : Component
     public static void LoadContent(bool firstLoad)
     {
         GetEffect();
+        RenewParticles();
+    }
+
+    public static void RenewParticles()
+    {
+        TransformSmoke = new()
+        {
+            Source = GFX.Game[transformSmokeTexture],
+            SpeedMin = 30,
+            SpeedMax = 60,
+            Friction = 120,
+            Color = Color.AliceBlue,
+            Color2 = Color.Bisque,
+            ColorMode = ParticleType.ColorModes.Choose,
+            FadeMode = ParticleType.FadeModes.Linear,
+            SpinFlippedChance = true,
+            SpinMin = 4,
+            SpinMax = 8,
+            LifeMin = 1.2f,
+            LifeMax = 1.6f,
+            ScaleOut = false,
+            RotationMode = ParticleType.RotationModes.Random,
+            Size = 1.1f,
+            SizeRange = 0.1f,
+            Direction = 0f,
+            DirectionRange = 360f,
+        };
+        Transform = new()
+        {
+            Source = GFX.Game[transformTexture],
+            SpeedMin = 40,
+            SpeedMax = 80,
+            Friction = 80,
+            Color = Color.LightCoral,
+            Color2 = Color.LightBlue,
+            ColorMode = ParticleType.ColorModes.Choose,
+            FadeMode = ParticleType.FadeModes.Late,
+            SpinFlippedChance = true,
+            SpinMin = 6,
+            SpinMax = 12,
+            LifeMin = 0.8f,
+            LifeMax = 1.2f,
+            ScaleOut = true,
+            RotationMode = ParticleType.RotationModes.Random,
+            Size = 0.8f,
+            SizeRange = 0.4f,
+            Direction = 0f,
+            DirectionRange = 360f,
+        };
     }
 
     public static void Load()
@@ -188,7 +193,11 @@ public class EffectComponent : Component
             return;
         }
 
-
+        if (effectRenderTarget != null && effectRenderTarget?.Width != (GameplayBuffers.Gameplay?.Width ?? Celeste.GameWidth) || effectRenderTarget?.Height != (GameplayBuffers.Gameplay?.Height ?? Celeste.GameHeight))
+        {
+            effectRenderTarget?.Dispose();
+            effectRenderTarget = null;
+        }
 
         effectRenderTarget ??= VirtualContent.CreateRenderTarget(
             "sunset_dream/effect_render_target",
@@ -324,6 +333,14 @@ public class EffectComponent : Component
             }
             mTexture.DrawCentered(vector, Color.White * num, Vector2.One * num2);
         }
+    }
+
+    [Command("sunset_dream_give_effect", "gives the specified dream effect")]
+    public static void GiveEffectCmd(string effect)
+    {
+        if (string.IsNullOrWhiteSpace(effect)) throw new ArgumentException("must not be null or white space", nameof(effect));
+        if (Engine.Scene is not Level level || level.Tracker.GetEntity<Player>() is not Player player) throw new InvalidOperationException("Scene was not level or didn't contain a player");
+        GiveEffect(effect, player);
     }
 
     public static void GiveEffect(string effect, Player player)

@@ -34,4 +34,22 @@ internal static class Utils
         }
         return false;
     }
+
+    public static void CopyFields(this Hitbox box, Hitbox from)
+    {
+        box.Position.X = from.Position.X;
+        box.Position.Y = from.Position.Y;
+        box.Width = from.Width;
+        box.Height = from.Height;
+    }
+
+    public static Color Multiply(this Color color, Color other)
+    {
+        return new Color(
+            (color.R * other.R) / 255,
+            (color.G * other.G) / 255,
+            (color.B * other.B) / 255,
+            (color.A * other.A) / 255
+            );
+    }
 }

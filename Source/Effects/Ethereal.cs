@@ -106,11 +106,12 @@ internal class Ethereal : IPlayerEffect
     public static void Load()
     {
         IL.Celeste.LightingRenderer.DrawLightOccluders += LightingRenderer_DrawLightOccluders;
-        Everest.Events.Level.OnLoadLevel += Level_OnLoadLevel;
     }
 
-    private static void Level_OnLoadLevel(Level level, Player.IntroTypes playerIntro, bool isFromLoader)
+    public void LevelLoad(EffectComponent component)
     {
+        Level level = component.Scene as Level;
+
         if (level.Tracker.GetEntity<Player>() is Player player)
         {
             if (EffectComponent.Get(player).Effect is Ethereal ethereal && ethereal.Name == "ethereal")
@@ -150,6 +151,5 @@ internal class Ethereal : IPlayerEffect
     public static void Unload()
     {
         IL.Celeste.LightingRenderer.DrawLightOccluders -= LightingRenderer_DrawLightOccluders;
-        Everest.Events.Level.OnLoadLevel -= Level_OnLoadLevel;
     }
 }

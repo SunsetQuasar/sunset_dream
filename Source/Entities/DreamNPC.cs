@@ -1,4 +1,5 @@
 ﻿using Celeste.Mod.MaxHelpingHand.Entities;
+using Celeste.Mod.Roslyn.ModLifecycleAttributes;
 using Celeste.Mod.sunset_dream.Effects;
 using MonoMod.Utils;
 using System;
@@ -28,9 +29,11 @@ public class DreamNPC : Actor
         }
     }
 
+    // used only for things that affect gameplay, cosmetic stuff uses regular Calc.Random
     private Random random;
     public const float Gravity = 360f;
 
+    public Color Tint;
     public bool StayOnLedge = false;
     public float VerticalSpeed = 0;
     public float WalkDuration = 1f;
@@ -42,19 +45,36 @@ public class DreamNPC : Actor
     public float RandomTimer = 0f;
 
     public string InteractFlag, BounceFlag, TouchFlag;
+    public SoundSource SFX;
+    public string InteractSound;
     public bool InteractMove, WalkNow;
     public string GiveEffect;
     public Vector2 Offset;
 
     public Vector2 Scale;
 
+    public string SpritePath;
     public Sprite CharacterSprite;
+    public string[] TransitionChoices;
+    public Sprite TransitionSprite;
 
     public TalkComponent Talker;
+    public Coroutine WalkingSequence;
+    public bool Dying;
+    public Shaker DeathShaker;
+
+    public static ParticleType Blood;
+    public static ParticleType BloodMinor;
+
+    public bool Outline;
+
+    public bool Killable;
 
     public SidewaysJumpThru JumpThruLeft, JumpThruRight;
     public DreamNPC(EntityData data, Vector2 offset) : base(data.Position + offset)
     {
+        Depth = -11;
+
         random = new(Calc.Random.Next());
         Collider = new Hitbox(data.Width, data.Height);
         StayOnLedge = data.Bool("stayOnLedge", false);
@@ -66,15 +86,26 @@ public class DreamNPC : Actor
         WalkDistance = data.Float("walkDistance", 8f);
         PlayerLove = (data.Float("playerLove", 0f) / 200f) + 0.5f;
         InteractFlag = data.String("flag");
-        InteractFlag = data.String("flag");
-        InteractFlag = data.String("flag");
+        BounceFlag = data.String("bounceFlag");
+        TouchFlag = data.String("touchFlag");
         InteractMove = data.Bool("interactMove", true);
         GiveEffect = data.String("giveEffect");
+        Tint = data.HexColor("tint", Color.White);
+        InteractSound = data.String("sound", "");
+        Outline = data.Bool("outline", true);
+        Killable = data.Bool("killable", true);
+        Scale = Vector2.One;
+        SFX = new SoundSource(new Vector2(data.Width / 2, data.Height / 2), "");
+        Add(SFX);
 
         if (data.Bool("talker", false))
         {
             Add(Talker = new TalkComponent(new Rectangle(-4, 0, data.Width + 8, data.Height), new Vector2(Width / 2, -4), player =>
             {
+                if (!string.IsNullOrEmpty(InteractSound))
+                {
+                    SFX.Play(InteractSound);
+                }
                 if (!string.IsNullOrWhiteSpace(GiveEffect))
                 {
                     EffectComponent.GiveEffect(GiveEffect, player);
@@ -94,7 +125,7 @@ public class DreamNPC : Actor
             Talker.UI = new UpCloseTalkUI(Talker);
         }
 
-        CharacterSprite = new Sprite(GFX.Game, data.String("sprite", "objects/sunsetquasar/dreammap/npc/a"))
+        CharacterSprite = new Sprite(GFX.Game, SpritePath = data.String("sprite", "objects/sunsetquasar/dreammap/npc/a"))
         {
             Position = new(Width / 2f, Height)
         };
@@ -103,10 +134,54 @@ public class DreamNPC : Actor
         Add(CharacterSprite);
         CharacterSprite.Play("idle");
         CharacterSprite.Origin = new Vector2(CharacterSprite.Width / 2, CharacterSprite.Height);
+        CharacterSprite.Color = Tint;
+
+        TransitionChoices = data.String("transitionSprites", "").Split(',');
 
         Add(new PlayerCollider(OnBounce, new Hitbox(Width - 2, Height / 2f, 1, 0)));
 
-        Add(new Coroutine(Sequence()));
+        Add(WalkingSequence = new Coroutine(Sequence()));
+
+        Component collider = sunset_dreamModule.KelperInterop.CreateNailColliderDelegate?.Invoke((Player player, Vector2 nailDir) =>
+        {
+            if (!Dying && Killable)
+            {
+                Add(new Coroutine(Die()));
+            }
+            sunset_dreamModule.KelperInterop.ConsumeNailSwingDelegate?.Invoke();
+        });
+
+        if (collider is not null) Add(collider);
+
+        Add(DeathShaker = new Shaker(false));
+    }
+
+    public IEnumerator Transition(string[] choices)
+    {
+        CharacterSprite.Play("idle");
+        TransitionSprite = new Sprite(GFX.Game, Calc.Random.Choose(choices))
+        {
+            Position = new(Width / 2f, Height)
+        };
+        TransitionSprite.AddLoop("idle", "_idle", 1f);
+        TransitionSprite.AddLoop("walk", "_walk", 0.2f);
+        Add(TransitionSprite);
+        TransitionSprite.Play("idle");
+        TransitionSprite.Origin = new Vector2(TransitionSprite.Width / 2, TransitionSprite.Height);
+        TransitionSprite.Color = Color.Transparent;
+
+        Tween.Set(this, Tween.TweenMode.Oneshot, 1f, Ease.SineIn, t =>
+        {
+            TransitionSprite.Color = Tint * t.Eased;
+            TransitionSprite.Scale = CharacterSprite.Scale;
+        });
+
+        yield return 1f;
+
+        TransitionSprite.CloneInto(CharacterSprite);
+        Remove(TransitionSprite);
+        Dying = false;
+        WalkingSequence.Active = true;
     }
 
     public override void Awake(Scene scene)
@@ -175,6 +250,7 @@ public class DreamNPC : Actor
 
     public new void MoveV(float moveV, Collision onCollide = null, Solid pusher = null)
     {
+        if (Dying) return;
         float oldY = Y;
         base.MoveV(moveV, onCollide, pusher);
         int delta = (int)(Y - oldY); //this includes all the subpixel stuff, pass it onto the platform instead of the decimal moveV
@@ -184,6 +260,7 @@ public class DreamNPC : Actor
 
     public new void MoveH(float moveH, Collision onCollide = null, Solid pusher = null)
     {
+        if (Dying) return;
         CharacterSprite.FlipX = Math.Sign(moveH) < 0;
 
         float oldX = X;
@@ -262,8 +339,70 @@ public class DreamNPC : Actor
         MoveV((float)((double)toY - (double)Position.Y - (double)movementCounter.Y), onCollide);
     }
 
+    public IEnumerator Die()
+    {
+        Dying = true;
+        WalkingSequence.Active = false;
+        Level level = Scene as Level;
+
+        level.ParticlesFG.Emit(Blood, Calc.Random.Range(9, 12), Center, new Vector2(2, 2));
+        level.ParticlesFG.Emit(BloodMinor, Calc.Random.Range(14, 20), Center, new Vector2(4, 4));
+
+        string[] choices = [.. TransitionChoices.Where(c => !c.Equals(SpritePath))];
+
+        if (choices.Length < 1 || string.IsNullOrWhiteSpace(choices[0]))
+        {
+            Color currentTint = Tint;
+            Color newTint = Tint.Multiply(Color.Red);
+            Tween.Set(this, Tween.TweenMode.Oneshot, 0.5f, Ease.SineInOut, (t) =>
+            {
+                CharacterSprite.Color = Color.Lerp(currentTint, newTint, t.Eased);
+            });
+        }
+
+        DeathShaker.ShakeFor(0.5f, false);
+        if (Scene.Tracker.GetEntity<Player>() is Player player)
+        {
+            player.StateMachine.State = Player.StDummy;
+            player.DummyAutoAnimate = true;
+            Audio.Play("event:/modded/sunset_dream/npc_death", Center);
+            Celeste.Freeze(0.1f);
+
+            Alarm.Set(player, 0.5f, () =>
+            {
+                player.StateMachine.State = Player.StNormal;
+            });
+
+            yield return 0.5f;
+            
+            if (choices.Length >= 1 && !string.IsNullOrWhiteSpace(choices[0]))
+            {
+                Audio.Play("event:/modded/sunset_dream/morph", Center);
+                yield return Transition(choices);
+            } 
+            else
+            {
+                Entity entity = new(Position);
+                DeathEffect component = new(new Color(Calc.Random.Next(255), Calc.Random.Next(255), Calc.Random.Next(255), Calc.Random.Next(255)), Center - Position)
+                {
+                    OnEnd = entity.RemoveSelf
+                };
+                entity.Add(component);
+                entity.Depth = -1000000;
+                Scene.Add(entity);
+                RemoveSelf();
+                (Scene as Level).Displacement.AddBurst(Center, 0.5f, 0, 32, 1f, Ease.CubeOut, Ease.CubeOut);
+
+                Audio.Play("event:/game/05_mirror_temple/seeker_death", Position);
+            }
+
+
+        }
+    }
     public IEnumerator Sequence()
     {
+        yield return random.Range(WalkIntervalMin, WalkIntervalMax);
+
         while (true)
         {
             bool shouldMove = true;
@@ -395,8 +534,65 @@ public class DreamNPC : Actor
 
     public override void Render()
     {
+        Vector2 prev = Position;
+        Position += DeathShaker.Value;
         CharacterSprite.Scale = Scale;
-        CharacterSprite.DrawSimpleOutline();
+        if (Outline) CharacterSprite.DrawSimpleOutline();
         base.Render();
+        Position = prev;
+    }
+
+    [OnLoadContent]
+    public static void LoadContent(bool firstLoad)
+    {
+        Blood = new ParticleType()
+        {
+            Color = Calc.HexToColor("CC0000") * 0.8f,
+            Color2 = Calc.HexToColor("440000") * 0.8f,
+            ColorMode = ParticleType.ColorModes.Fade,
+            SourceChooser = new Chooser<MTexture>(GFX.Game["particles/blob"], GFX.Game["particles/fire"]),
+            FadeMode = ParticleType.FadeModes.Late,
+            SpeedMin = 40f,
+            SpeedMax = 120f,
+            SpeedMultiplier = 0.84f,
+            Acceleration = new Vector2(0f, 320f),
+            Friction = 75f,
+            Direction = 0f,
+            DirectionRange = 180f,
+            LifeMin = 0.5f,
+            LifeMax = 1f,
+            Size = 0.8f,
+            SizeRange = 0.5f,
+            SpinMin = -10,
+            SpinMax = 10,
+            SpinFlippedChance = true,
+            RotationMode = ParticleType.RotationModes.Random,
+            ScaleOut = true,
+        };
+
+        BloodMinor = new ParticleType()
+        {
+            Color = Calc.HexToColor("BB0000") * 0.8f,
+            Color2 = Calc.HexToColor("440000") * 0.8f,
+            ColorMode = ParticleType.ColorModes.Fade,
+            Source = Draw.Pixel,
+            FadeMode = ParticleType.FadeModes.Late,
+            SpeedMin = 10f,
+            SpeedMax = 180f,
+            SpeedMultiplier = 0.8f,
+            Acceleration = new Vector2(0f, 320f),
+            Friction = 65f,
+            Direction = 0f,
+            DirectionRange = 180f,
+            LifeMin = 0.1f,
+            LifeMax = 1f,
+            Size = 1f,
+            SizeRange = 0f,
+            SpinMin = 0,
+            SpinMax = 0,
+            SpinFlippedChance = false,
+            RotationMode = ParticleType.RotationModes.None,
+            ScaleOut = false,
+        };
     }
 }

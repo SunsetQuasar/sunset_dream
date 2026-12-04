@@ -39,6 +39,14 @@ public class sunset_dreamModule : EverestModule
         public static Func<int> GetJumpCount;
     }
 
+    [ModImportName("KelperAPI")]
+    public static class KelperInterop
+    {
+        public delegate Component CreateNailColliderDelegateDelegate(Delegate action, params object[] parameters);
+        public static CreateNailColliderDelegateDelegate CreateNailColliderDelegate;
+        public static Action ConsumeNailSwingDelegate;
+    }
+
     public static sunset_dreamModule Instance { get; private set; }
 
     public override Type SettingsType => typeof(sunset_dreamModuleSettings);
@@ -99,6 +107,7 @@ public class sunset_dreamModule : EverestModule
         LifecycleMethods.OnLoad();
 
         typeof(ExtendedVariantInterop).ModInterop();
+        typeof(KelperInterop).ModInterop();
     }
 
     private void Player_OnSpawn(Player obj)
@@ -128,7 +137,6 @@ public class sunset_dreamModule : EverestModule
         {
             cursor.EmitLdarg0();
             cursor.EmitDelegate(ReturnButtonReplacement);
-            //Console.WriteLine(il);
         }
     }
 
@@ -148,17 +156,13 @@ public class sunset_dreamModule : EverestModule
         level.Paused = true;
         TextMenu menu = [];
         menu.Add(new TextMenu.Header(Dialog.Clean("sunsetquasar_dreammap_menu_title")));
-        menu.Add(new TextMenu.Button(Dialog.Clean("sunsetquasar_dreammap_menu_wakeup")).Pressed(() =>
+        TextMenu.Item wakeUpButton = null;
+        menu.Add(wakeUpButton = new TextMenu.Button(Dialog.Clean("sunsetquasar_dreammap_menu_wakeup")).Pressed(() =>
         {
-            level.Unpause();
-            Player player = level.Tracker.GetEntity<Player>();
-            if (player == null) return;
-            Audio.SetMusic(null);
-            player.Add(new Coroutine(Teleportation.ZoomTeleport(player, null))
-            {
-                UseRawDeltaTime = true
-            });
+            menu.RemoveSelf();
+            WakeUpConfirm(menu.IndexOf(wakeUpButton), level);
         }));
+        (wakeUpButton as TextMenu.Button).ConfirmSfx = "event:/ui/main/message_confirm";
 
         menu.Add(new TextMenu.SubHeader(Dialog.Clean("sunsetquasar_dreammap_menu_sub_effects"), topPadding: true));
 
@@ -216,6 +220,44 @@ public class sunset_dreamModule : EverestModule
             level.unpauseTimer = 0.15f;
             menu.Close();
         };
+
+        level.Add(menu);
+    }
+
+    public static void WakeUpConfirm(int returnIndex, Level level)
+    {
+        TextMenu menu = [];
+        menu.Add(new TextMenu.Header(Dialog.Clean("sunsetquasar_dreammap_menu_wakeupconfirm_header")));
+        menu.Add(new TextMenu.Button(Dialog.Clean("sunsetquasar_dreammap_menu_wakeupconfirm_confirm")).Pressed(() =>
+        {
+            level.Unpause();
+            Player player = level.Tracker.GetEntity<Player>();
+            if (player == null) return;
+            Audio.SetMusic(null);
+            player.Add(new Coroutine(Teleportation.ZoomTeleport(player, null))
+            {
+                UseRawDeltaTime = true
+            });
+        }));
+
+        menu.Add(new TextMenu.Button(Dialog.Clean("sunsetquasar_dreammap_menu_wakeupconfirm_cancel")).Pressed(() =>
+        {
+            menu.OnCancel();
+        }));
+        menu.OnCancel = () =>
+        {
+            Audio.Play("event:/ui/main/button_back");
+            menu.RemoveSelf();
+            DreamMenu(returnIndex, level);
+        };
+
+        menu.OnPause = (menu.OnESC = () =>
+        {
+            menu.RemoveSelf();
+            level.Paused = false;
+            level.unpauseTimer = 0.15f;
+            Audio.Play("event:/ui/game/unpause");
+        });
 
         level.Add(menu);
     }

@@ -102,7 +102,7 @@
   <Tileset id="G" copy="z" path="reflectionAlt">
     <set mask="center" tiles="5,12;5,13;5,14" />
   </Tileset>
-  <Tileset id="h" path="grass" ignores="*">
+  <Tileset id="h" path="grass" ignores="*" ignoreExceptions="$,%">
     <set mask="x0x-111-x1x" tiles="0,0;1,0;2,0;3,0" sprites="grass_top_a" />
     <set mask="x1x-111-x0x" tiles="0,1;1,1;2,1;3,1" />
     <set mask="x1x-011-x1x" tiles="0,2;1,2;2,2;3,2" />
@@ -134,7 +134,7 @@
     <set mask="110-111-011" tiles="4,13" />
     <set mask="011-111-110" tiles="4,14" />
     <set mask="padding" tiles="5,0;5,1;5,2;5,3;5,4;5,5;5,6;5,7;5,8;5,9;5,10;5,11" />
-    <set mask="center" tiles="5,12" />
+    <set mask="center" tiles="5,12;5,13;5,14" />
   </Tileset>
   <Tileset id="i" copy="z" path="summit">
     <set mask="padding" tiles="5,0;5,1;5,2;5,3;5,4;5,5" />
@@ -250,4 +250,14 @@
     <set mask="center" tiles="7,7; 8,7; 7,8; 8,8" />
   </Tileset>
   <Tileset id="A" copy="!" path="sunsetquasar/dreammap/grates" displayName="Vanish Grates" sound="9" />
+  <Tileset id="#" copy="z" path="sunsetquasar/dreammap/moonlevels" sound="36" ignores="a">
+    <set mask="padding" tiles="5,0;5,1;5,2;5,3;5,4;5,5" />
+    <set mask="center" tiles="5,6;5,6;5,6;5,6;5,6;5,6;5,6;5,6;5,6;5,6;5,6;5,6;5,6;5,6;5,7;5,8;5,9;5,10;5,11;5,13;5,14;5,7;5,8;5,9;5,10;5,11;5,13;5,14;5,12" />
+  </Tileset>
+  <Tileset id="$" copy="z" path="sunsetquasar/dreammap/grass2" ignores="h">
+    <set mask="center" tiles="5,12;5,13;5,14" />
+  </Tileset>
+  <Tileset id="%" copy="z" path="sunsetquasar/dreammap/grass3" ignores="$,h">
+    <set mask="center" tiles="5,12;5,13;5,14" />
+  </Tileset>
 </Data>

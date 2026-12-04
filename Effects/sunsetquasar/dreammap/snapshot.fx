@@ -39,14 +39,16 @@ float4 SpritePixelShader(float2 uv : TEXCOORD0) : COLOR0
     mod_uv -= float2(0.0, max((MeltFade * 2.0) - fractal(uv, Seed) * 1.0, 0.0));
     if (mod_uv.y < 0) return float4(0, 0, 0, 0);
 
-    mod_uv -= float2(0.5, 0.5);
+    float2 random_pixelate = 0.5 - float2(hash13(float3(Pixelate - 123, Pixelate + 123, Pixelate + 12345)), hash13(float3(Pixelate + 34, Pixelate + 567, Pixelate + 8910)));
+
+    mod_uv -= random_pixelate;
 
     if (Pixelate > 1) {
         float2 pixelate_fac = Resolution / Pixelate;
         mod_uv = floor(mod_uv * pixelate_fac) / pixelate_fac;
     }
 
-    mod_uv += float2(0.5, 0.5);
+    mod_uv += random_pixelate;
 
     float4 color = SAMPLE_TEXTURE(text, mod_uv);
 

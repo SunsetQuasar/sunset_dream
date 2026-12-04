@@ -11,15 +11,6 @@ internal class PinkHair : IPlayerEffect
 {
     public string Name => "ddash";
 
-    public void Update(EffectComponent component)
-    {
-
-    }
-    public void Render(EffectComponent component)
-    {
-
-    }
-
     public void Apply(Level level)
     {
         level.Session.Inventory.Dashes = 2;

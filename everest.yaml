@@ -2,8 +2,8 @@
   DLL: bin/sunset_dream.dll
   Version: 0.1.0
   Dependencies:
-  - Name: EverestCore
-    Version: 1.5421.0
+  - Name: Everest
+    Version: 1.6722.0
   - Name: FlaglinesAndSuch
     Version: 1.6.30
   - Name: FemtoHelper
@@ -24,3 +24,19 @@
     Version: 1.22.0
   - Name: FrostHelper
     Version: 1.67.4
+  - Name: SorbetHelper
+    Version: 1.9.2
+  - Name: BrokemiaHelper
+    Version: 1.8.5
+  - Name: ScugHelper
+    Version: 2.53.4
+  - Name: LunaticHelper
+    Version: 1.1.1
+  - Name: Kelper
+    Version: 0.6.1
+  - Name: HonlyHelper
+    Version: 1.7.5
+  - Name: GrogsGarage
+    Version: 1.0.5
+  - Name: BounceHelper
+    Version: 1.14.1

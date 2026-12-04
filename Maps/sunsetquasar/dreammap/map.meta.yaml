@@ -1,0 +1,8 @@
+SessionHeartGroups:
+  - Name: sunset_dream_rose
+    UITexture: sunsetquasar/dreammap/roseIcon
+    Color: ED5E84
+    HideZero: false
+
+Postcard:
+  Texture: sunsetquasar/dreammap/postcard

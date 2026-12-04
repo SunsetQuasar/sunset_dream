@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Sprites>
+    <sunsetquasar_dreammap_rose_heart path="collectables/sunsetquasar/dreammap/roseHeart/">
+		<Center />
+		<Loop id="idle" path="" frames="0" />
+		<Loop id="spin" path="" frames="0*10,1-13" delay="0.1"/>
+		<Loop id="fastspin" path="" delay="0.1"/>
+	</sunsetquasar_dreammap_rose_heart>
+
+    <sunsetquasar_dreammap_rose_heart_gui path="collectables/sunsetquasar/dreammap/roseHeart/gui/">
+		<Center />
+		<Loop id="idle" path="spin" frames="0" />
+		<Loop id="spin" path="spin" frames="0*10,1-10" delay="0.08"/>
+		<Loop id="fastspin" path="spin" delay="0.08"/>
+	</sunsetquasar_dreammap_rose_heart_gui>
+</Sprites>
