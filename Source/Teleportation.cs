@@ -67,11 +67,12 @@ public static class Teleportation
             yield return SnapshotManager.Get(Scene).FadeOut(0.25f);
 
             yield return level.ZoomBack(1.5f);
+
             player.StateMachine.State = Player.StNormal;
         }
     }
 
-    public static IEnumerator FadeWarp(Player player, string roomName, bool sine, bool melt, bool fade, int index = 0, float duration = 1f, Vector2? relativeOffset = null, float dummyTime = 1f)
+    public static IEnumerator FadeWarp(Player player, string roomName, bool sine, bool melt, bool fade, int index = 0, float duration = 1f, Vector2? relativeOffset = null, float dummyTime = 1f, float? blockySize = null)
     {
         IEnumerator after()
         {
@@ -84,7 +85,7 @@ public static class Teleportation
             {
                 player.StateMachine.State = Player.StNormal;
             });
-            yield return SnapshotManager.Get(level).FadeOut(duration, fade ? 0f : 1f, sine, melt);
+            yield return SnapshotManager.Get(level).FadeOut(duration, fade ? 0f : 1f, sine, melt, blockySize);
         }
         Level level = player.Scene as Level;
         level.PauseLock = true;
@@ -110,8 +111,8 @@ public static class Teleportation
         {
             //wait a frame because bullshit :middle_finger: fuck youuuu "look at my lock modes!"
             yield return null;
-            ec.ApplyEffect(null);
-            yield return 1.5f;
+            ec.ApplyEffect(null, fast_particles: true);
+            yield return 0.65f;
         }
         const float timeFactor = 0.0005f;
 
@@ -123,7 +124,7 @@ public static class Teleportation
         SnapshotManager.RenderToBuffer(level);
         SnapshotManager.Get(level).Alpha = 1f;
         yield return null; // wait a frame so you don't get garbage rendering
-        TeleportPlayer(player, roomName, 0, false, null, timeRateModifier);//level.DoScreenWipe(wipeIn: false, new Action(Tp));
+        TeleportPlayer(player, roomName, 0, false, null, timeRateModifier, false);//level.DoScreenWipe(wipeIn: false, new Action(Tp));
         level.OnEndOfFrame += () =>
         {
             if (player is Player)
@@ -160,7 +161,7 @@ public static class Teleportation
         }, true);
     }
 
-    public static void TeleportPlayer(Player player, string room, int SpawnIndex = 0, bool? setDreaming = null, Vector2? relativeOffset = null, TimeRateModifier timeRateModifier = null)
+    public static void TeleportPlayer(Player player, string room, int SpawnIndex = 0, bool? setDreaming = null, Vector2? relativeOffset = null, TimeRateModifier timeRateModifier = null, bool keepHoldables = true)
     {
         if (player == null || player.Scene == null) return;
         if (timeRateModifier != null)
@@ -228,10 +229,11 @@ public static class Teleportation
             }
 
             Holdable hold = player.Holding;
+            hold?.Entity.AddTag(Tags.Global);
 
             Facings lastFacing = player.Facing;
 
-            player.Drop();
+            //player.Drop();
 
             Vector2 cameraDelta = level.Camera.Position - pos;
             int dashes = player.Dashes;

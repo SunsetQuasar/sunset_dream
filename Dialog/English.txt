@@ -1,5 +1,20 @@
 sunsetquasar_dreammap_map=Dreams of Mt. Celeste
-sunsetquasar_dreammap_map_postcard={# ffffff}Warning!{#}{n}{# ffffff}This map is intended to be played in a single session. Progress is only saved using {ph_highlight 660022}{#FFEEAA}Save and Quit.{#}{ph_highlight}{n}{# ffffff}When dreaming, the {# FFEEAA}Dream Menu {# ffffff}option becomes available on the pause menu.{#}
+sunsetquasar_dreammap_map_postcard={# ffffff}Warning!{#}{n}{# FFBB66}-{#} {# eeffff}This map contains flashing lights!{#}{n} {# FFBB66}-{#} {# ffeeff}This map is intended to be played in a single session. Progress is only saved using {#FFEEAA}Save and Quit.{#}{n}{# FFBB66}-{#} {# ffffee}When dreaming, the {# FFEEAA}Dream Menu {# ffffee}option becomes available on the pause menu.{#}
+
+sunsetquasar_dreammap_map_credits=
+This project would not have been possible without SnipUndercover's TemporarySpritebatch and code for rendering the player with a shader, originally done for Slipperier Nook!
+Special Thanks to those who answered my insistent begging:
+Albcat, who drew some of the inhabitants of the Moon,
+Banana 23, responsible for the unpleasant gradient NPC,
+ThySirSlime, for numerous hues of flower people, severed hands and that ominous lady that gives you the Beacon effect,
+Xelk, designer of Gazpacho, the objective and absolute best NPC in the map,
+YeetTheTable, for a big red eye that chases you,
+And Donker19, who drew Holding Henry, the very NPC you're talking to! This sign is so heavy! Why did you create me this way!
+Thank you!
+
+sunsetquasar_dreammap_map_olreliable=Ol' Reliable
+
+poem_sunsetquasar_dreammap_map_a=Dreams Come True
 
 sunsetquasar_dreammap_menu=Dream Menu
 sunsetquasar_dreammap_menu_wakeup=Wake Up
@@ -23,6 +38,12 @@ sunsetquasar_dreammap_menu_effects_tiny=Tiny
 
 sunsetquasar_dreammap_scene_effect_get=Effect Get!
 
+sunsetquasar_dreammap_hearts_title=Dream Hearts
+
 sunsetquasar_dreammap_poem_A=Locked in Fire
 sunsetquasar_dreammap_poem_B=Disconnect
 sunsetquasar_dreammap_poem_C=Other Side of The Moon
+sunsetquasar_dreammap_poem_D=Signal the Cosmos
+sunsetquasar_dreammap_poem_E=Unyielding
+sunsetquasar_dreammap_poem_F=Needle Eye
+sunsetquasar_dreammap_poem_G=A Part of Me in You

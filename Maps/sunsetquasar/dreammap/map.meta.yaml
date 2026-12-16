@@ -1,3 +1,22 @@
+Mountain:
+    Idle:
+        Position: [ 6.945, -2.177, -7.343 ]
+        Target: [ 5.618, -1.366, -6.085 ]
+    Select:
+        Position: [ 4.935, -0.025, -2.069 ]
+        Target: [ 3.325, 0.778, -1.195 ]
+    Zoom:
+        Position: [ -0.139, 2.740, 0.887 ]
+        Target: [ -1.763, 3.530, 1.746 ]
+    Cursor: [ -2.143, 1.872, 1.892 ]
+    State: 0
+    ShowCore: true
+    ShowSnow: false
+    Rotate: false
+    MountainTextureDirectory: sunsetquasar/dreammap
+
+
+
 SessionHeartGroups:
   - Name: sunset_dream_rose
     UITexture: sunsetquasar/dreammap/roseIcon

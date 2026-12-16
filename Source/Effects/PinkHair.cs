@@ -16,9 +16,15 @@ internal class PinkHair : IPlayerEffect
         level.Session.Inventory.Dashes = 2;
         if(level.Tracker.GetEntity<Player>() is Player p)
         {
-            p.Dashes = Math.Max(p.Dashes, 2);
+            p.Dashes = Math.Min(p.Dashes, 2);
         }
     }
+
+    public void LevelLoad(EffectComponent component)
+    {
+        Apply(component.Scene as Level);
+    }
+
     public void Remove(Level level)
     {
         level.Session.Inventory.Dashes = 1;

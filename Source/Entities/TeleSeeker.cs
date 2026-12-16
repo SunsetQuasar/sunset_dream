@@ -13,6 +13,7 @@ public class TeleSeeker : Seeker
     public string Destination = "";
     public bool Gotcha = false;
     public readonly int SpawnIndex;
+    public readonly string RequiredFlag;
     public TeleSeeker(EntityData data, Vector2 offset) : base(data, offset)
     {
         foreach (PlayerCollider pc in Components.GetAll<PlayerCollider>())
@@ -29,12 +30,31 @@ public class TeleSeeker : Seeker
 
         Destination = data.String("destination", "");
         SpawnIndex = data.Int("spawnIndex", 0);
+        RequiredFlag = data.String("requiredFlag");
     }
 
     public override void Awake(Scene scene)
     {
         base.Awake(scene);
         SnapshotManager.Get(scene);
+
+        if (!string.IsNullOrWhiteSpace(RequiredFlag) && !(scene as Level).Session.GetFlag(RequiredFlag))
+        {
+            Visible = Collidable = false;
+        }
+    }
+
+    public override void Update()
+    {
+        if (!(Scene as Level).Session.GetFlag(RequiredFlag))
+        {
+            return;
+        }
+        if (!Visible && !Collidable && (Scene as Level).Session.GetFlag(RequiredFlag))
+        {
+            Visible = Collidable = true;
+        }
+        base.Update();
     }
 
     public void AttackPlayer(Player player)

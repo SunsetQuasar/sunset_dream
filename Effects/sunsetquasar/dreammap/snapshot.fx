@@ -11,8 +11,14 @@ uniform float MeltFade;
 uniform float Pixelate;
 uniform float Alpha;
 uniform float3 Seed;
+uniform float BlockyFade;
+uniform float BlockySize;
 
 DECLARE_TEXTURE(text, 0);
+
+float hash(float2 p) { 
+    return frac(1e4 * sin(17.0 * p.x + p.y * 0.1) * (0.1 + abs(sin(p.y * 13.0 + p.x)))); 
+}
 
 float hash13(float3 p3)
 {
@@ -40,6 +46,13 @@ float4 SpritePixelShader(float2 uv : TEXCOORD0) : COLOR0
     if (mod_uv.y < 0) return float4(0, 0, 0, 0);
 
     float2 random_pixelate = 0.5 - float2(hash13(float3(Pixelate - 123, Pixelate + 123, Pixelate + 12345)), hash13(float3(Pixelate + 34, Pixelate + 567, Pixelate + 8910)));
+
+    float2 blocky_fac = Resolution / BlockySize;
+    float2 blocky_uv = floor(uv * blocky_fac) / blocky_fac;
+    float random_blocky = hash(-234 + (blocky_uv * 11.11));
+    if (random_blocky >= BlockyFade) {
+        return float4(0, 0, 0, 0);
+    }
 
     mod_uv -= random_pixelate;
 

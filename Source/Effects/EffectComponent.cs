@@ -42,7 +42,7 @@ public class EffectComponent : Component
         Effect?.Render(this);
     }
 
-    public void ApplyEffect(string name)
+    public void ApplyEffect(string name, bool fast_particles = false)
     {
         Effect?.Remove(level);
         Effect = null;
@@ -58,13 +58,20 @@ public class EffectComponent : Component
         } 
         else
         {
-            sfx.Play(SFX.game_10_glider_emancipate);
-            sfx.instance.setPitch(1f);
+            if (!Player.Dead)
+            {
+                sfx.Play(SFX.game_10_glider_emancipate);
+                sfx.instance.setPitch(1f);
+            } 
+            else
+            {
+                Audio.Play(SFX.game_10_glider_emancipate, Player.Center).setPitch(1f);
+            }
         }
         Dust.BurstFG(Center, 45 * Calc.DegToRad, 32, 8);
 
-        level.ParticlesFG.Emit(TransformSmoke, 8, Center, new Vector2(Calc.Random.Range(-4, 4), Calc.Random.Range(-4, 4)));
-        level.ParticlesFG.Emit(Transform, 6, Center, new Vector2(Calc.Random.Range(-4, 4), Calc.Random.Range(-4, 4)));
+        level.ParticlesFG.Emit(fast_particles ? TransformSmokeFast : TransformSmoke, 8, Center, new Vector2(Calc.Random.Range(-4, 4), Calc.Random.Range(-4, 4)));
+        level.ParticlesFG.Emit(fast_particles ? TransformFast : Transform, 6, Center, new Vector2(Calc.Random.Range(-4, 4), Calc.Random.Range(-4, 4)));
     }
 
     public override void Removed(Entity entity)
@@ -99,8 +106,8 @@ public class EffectComponent : Component
         return newEff;
     }
 
-    public static ParticleType Transform;
-    public static ParticleType TransformSmoke;
+    public static ParticleType Transform, TransformFast;
+    public static ParticleType TransformSmoke, TransformSmokeFast;
 
     private const string transformTexture = "particles/sunsetquasar/dreammap/transform";
     private const string transformSmokeTexture = "particles/sunsetquasar/dreammap/transformSmoke";
@@ -173,6 +180,17 @@ public class EffectComponent : Component
             SizeRange = 0.4f,
             Direction = 0f,
             DirectionRange = 360f,
+        };
+
+        TransformFast = new(Transform)
+        {
+            LifeMin = 0.3f,
+            LifeMax = 0.5f,
+        };
+        TransformSmokeFast = new(TransformSmoke)
+        {
+            LifeMin = 0.5f,
+            LifeMax = 0.7f,
         };
     }
 
@@ -348,6 +366,7 @@ public class EffectComponent : Component
         if (IPlayerEffect._effectGenerators.ContainsKey(effect) && sunset_dreamModule.Session.UnlockedEffects.Add(effect))
         {
             (player.Scene as Level).Add(new EffectGet(effect, player));
+            (player.Scene as Level).Session.SetCounter("sunset_dream_effect_count", sunset_dreamModule.Session.UnlockedEffects.Count);
         }
     }
 }

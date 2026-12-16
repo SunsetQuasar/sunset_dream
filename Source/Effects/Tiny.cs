@@ -56,7 +56,12 @@ internal class Tiny : IPlayerEffect
 
             if(!player.TrySquishWiggleNoPusher(5, 5))
             {
-                player.Die(Vector2.Zero);
+                //try again but ducking
+                player.Duck();
+                if (!player.TrySquishWiggleNoPusher(5, 5))
+                {
+                    player.Die(Vector2.Zero);
+                }
             }
         }
 

@@ -17,6 +17,8 @@ public class SnapshotManager : Entity
     public float Alpha = 1f;
     public float SineFade = 0f;
     public float MeltFade = 0f;
+    public float BlockyFade = 1f;
+    public float BlockySize = 12f;
     public int Pixelate = 1;
     public float Zoom, ZoomTarget, ScreenPadding;
     public Vector2 ZoomFocusPoint;
@@ -35,24 +37,27 @@ public class SnapshotManager : Entity
         //Alpha = 1;
     }
 
-    public IEnumerator FadeOut(float duration, float to = 0f, bool sine = false, bool melt = false)
+    public IEnumerator FadeOut(float duration, float to = 0f, bool sine = false, bool melt = false, float? blockySize = null)
     {
         Seed = new Vector3(random.NextFloat(500000), random.NextFloat(500000), random.NextFloat(500000));
         float currentSine = SineFade;
         float currentMelt = MeltFade;
         float currentAlpha = Alpha;
+        BlockyFade = 1f;
+        BlockySize = blockySize ?? 12f;
         Tween.Set(this, Tween.TweenMode.Oneshot, duration, Ease.SineInOut, (t) =>
         {
             Alpha = Calc.LerpClamp(currentAlpha, to, t.Eased);
             if (sine) SineFade = Calc.LerpClamp(currentSine, 1f, t.Eased);
             if (melt) MeltFade = Calc.LerpClamp(currentMelt, 1f, Ease.CubeOut(t.Percent));
+            if (blockySize.HasValue) BlockyFade = Calc.LerpClamp(1f, 0f, t.Eased);
         });
         yield return duration;
         Alpha = 0f;
+        if (blockySize.HasValue) BlockyFade = 1f;
         if (sine) SineFade = 0f;
         if (melt) MeltFade = 0f;
     }
-
     public IEnumerator EasePixelation(float duration, int maxPixelation, Action<Tween> onEnd = null, bool withRendering = false, float? alphaTarget = null)
     {
         int currentPixelation = Pixelate;
@@ -68,7 +73,6 @@ public class SnapshotManager : Entity
     private static SnapshotManager instance;
     public static SnapshotManager Get(Scene scene)
     {
-
         if (scene.Tracker.GetEntity<SnapshotManager>() is { } snapshotManager)
         {
             instance = snapshotManager;
@@ -183,6 +187,8 @@ public class SnapshotManager : Entity
         snapshotShader.Parameters["MeltFade"].SetValue(manager.MeltFade);
         snapshotShader.Parameters["Alpha"].SetValue(manager.Alpha);
         snapshotShader.Parameters["Seed"].SetValue(manager.Seed);
+        snapshotShader.Parameters["BlockyFade"].SetValue(manager.BlockyFade);
+        snapshotShader.Parameters["BlockySize"].SetValue(manager.BlockySize);
 
         Draw.SpriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp, DepthStencilState.Default, RasterizerState.CullNone, snapshotShader, matrix);
         Draw.SpriteBatch.Draw(Buffer, vector3 + vector4, GameplayBuffers.Level.Bounds, Color.White, 0f, vector3, scale, SaveData.Instance.Assists.MirrorMode ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0f);

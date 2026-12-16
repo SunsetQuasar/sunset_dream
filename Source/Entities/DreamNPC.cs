@@ -1,4 +1,5 @@
-﻿using Celeste.Mod.MaxHelpingHand.Entities;
+﻿using Celeste.Mod.Helpers;
+using Celeste.Mod.MaxHelpingHand.Entities;
 using Celeste.Mod.Roslyn.ModLifecycleAttributes;
 using Celeste.Mod.sunset_dream.Effects;
 using MonoMod.Utils;
@@ -6,6 +7,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Threading.Tasks;
 
@@ -17,6 +19,7 @@ public class DreamNPC : Actor
 {
     public class UpCloseTalkUI : TalkComponent.TalkComponentUI
     {
+        public bool HideTalker = false;
         public UpCloseTalkUI(TalkComponent handler) : base(handler)
         {
 
@@ -25,7 +28,167 @@ public class DreamNPC : Actor
         public override void Update()
         {
             base.Update();
-            Visible = Handler == TalkComponent.PlayerOver;
+            if (!HideTalker && !((Handler.Entity as DreamNPC)?.NotMoving ?? false) && Scene.Tracker.GetEntity<Player>() is Player player && player.CollideRect(new Rectangle((int)(Handler.Entity.X + (float)Handler.Bounds.X), (int)(Handler.Entity.Y + (float)Handler.Bounds.Y), Handler.Bounds.Width, Handler.Bounds.Height)))
+            {
+                Visible = Handler.Enabled = true;
+            }
+            else
+            {
+                Visible = Handler.Enabled = false;
+            }
+        }
+    }
+
+    [Tracked]
+    public class GazpachoHat : Actor
+    {
+        internal readonly static Random hatRandom = new();
+        public const int MaxGazpachoHats = 50;
+        public const float Gravity = 220f;
+        public const float MaxFall = 100f;
+        public const float AirFriction = 80f;
+        public const float GroundFriction = 320f;
+        public const float CollideElasticity = 0.75f;
+
+        public Image HatImage;
+        public Vector2 Speed;
+        public float SwayTimer = 0f;
+        public GazpachoHat(Vector2 position, Vector2 speed) : base(position)
+        {
+            Depth = -45;
+            AddTag(Tags.Global);
+            Collider = new Hitbox(8, 8, 0, 0);
+            HatImage = new Image(GFX.Game["objects/sunsetquasar/dreammap/npc/gazpachoHat"])
+            {
+                Position = new(Collider.Width / 2, 0)
+            };
+            HatImage.CenterOrigin();
+            Add(HatImage);
+            Speed = speed;
+            SwayTimer = hatRandom.NextAngle();
+        }
+
+        public override void Awake(Scene scene)
+        {
+            base.Awake(scene);
+            List<Entity> hats = scene.Tracker.GetEntities<GazpachoHat>();
+            //can't have too many hats
+            if (hats.Count > MaxGazpachoHats)
+            {
+                //kill a random hat
+                Calc.Random.Choose(hats).RemoveSelf();
+            }
+        }
+
+        public override void Update()
+        {
+            base.Update();
+
+            //just to be sure, dont get stuck in solids
+            if (CollideCheck<Solid>())
+            {
+                if (!this.TrySquishWiggleNoPusher())
+                {
+                    RemoveSelf();
+                }
+            }
+
+            MoveV(Speed.Y * Engine.DeltaTime, OnCollideV);
+            if (OnGround() && Math.Abs(Speed.X) > 40f && Scene.OnInterval(0.05f) && hatRandom.Chance(50))
+            {
+                Dust.BurstFG(hatRandom.Range(BottomLeft, BottomRight), -Math.Sign(Speed.X) * MathF.PI, 1, 2);
+            }
+            MoveH(Speed.X * Engine.DeltaTime, OnCollideH);
+
+            if (!OnGround()) Speed.Y = Calc.Approach(Speed.Y, MaxFall, Engine.DeltaTime * Gravity);
+            Speed.X = Calc.Approach(Speed.X, 0, Engine.DeltaTime * (OnGround() ? GroundFriction : AirFriction));
+
+            HatImage.Scale = Calc.Approach(HatImage.Scale, Vector2.One, Engine.DeltaTime * 4f);
+            SwayTimer += Engine.DeltaTime * 2.25f;
+
+            //stop being an actor
+            if (Speed.X == 0 && Speed.Y == 0)
+            {
+                Alarm.Set(this, 1f, () =>
+                {
+                    Active = false;
+                    Collidable = false;
+                    AllowPushing = false;
+                    Collider = null;
+                    HatImage.Rotation = 0f;
+                });
+            }
+
+            HatImage.Rotation = (!Active || OnGround()) ? 0f : 0.3f * MathF.Cos(SwayTimer * 2.123f);
+        }
+
+        public void OnCollideV(CollisionData data)
+        {
+            if (Math.Abs(Speed.Y) > 10)
+            {
+                HatImage.Scale = new(1.25f, 0.8f);
+            }
+
+            if (Speed.Y > 0)
+            {
+                Speed.Y = 0;
+            }
+            else
+            {
+                Speed.Y *= -CollideElasticity;
+            }
+        }
+
+        public void OnCollideH(CollisionData data)
+        {
+            Speed.X *= -CollideElasticity;
+            HatImage.Scale = new(0.8f, 1.25f);
+        }
+
+        public override void Render()
+        {
+            if (!CullHelper.IsRectangleVisible(HatImage.RenderPosition.X, HatImage.RenderPosition.Y, HatImage.Width, HatImage.Height, 2, (Scene as Level).Camera)) return;
+            base.Render();
+        }
+        public override void DebugRender(Camera camera)
+        {
+            base.DebugRender(camera);
+            Draw.HollowRect(HatImage.Origin.X, HatImage.Origin.Y, HatImage.Width, HatImage.Height, Color.Aqua);
+        }
+    }
+
+
+    [Tracked(false)]
+    public class DreamNPCCollider : Component
+    {
+        public Action<DreamNPC> OnCollide;
+
+        public Collider Collider;
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public DreamNPCCollider(Action<DreamNPC> onCollide, Collider collider = null)
+            : base(active: false, visible: false)
+        {
+            OnCollide = onCollide;
+            Collider = null;
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public void Check(DreamNPC npc)
+        {
+            if (OnCollide != null)
+            {
+                Collider collider = Entity.Collider;
+                if (Collider != null)
+                {
+                    Entity.Collider = Collider;
+                }
+                if (npc.CollideCheck(Entity))
+                {
+                    OnCollide(npc);
+                }
+                Entity.Collider = collider;
+            }
         }
     }
 
@@ -48,6 +211,7 @@ public class DreamNPC : Actor
     public SoundSource SFX;
     public string InteractSound;
     public bool InteractMove, WalkNow;
+    public float InteractShake;
     public string GiveEffect;
     public Vector2 Offset;
 
@@ -60,15 +224,22 @@ public class DreamNPC : Actor
 
     public TalkComponent Talker;
     public Coroutine WalkingSequence;
+    public Tween WalkingTween;
     public bool Dying;
     public Shaker DeathShaker;
 
-    public static ParticleType Blood;
-    public static ParticleType BloodMinor;
+    public static ParticleType Blood, BloodMinor;
+    public ParticleType Petals, PetalsMinor;
 
     public bool Outline;
 
     public bool Killable;
+    public bool HasGravity;
+
+    public bool Gazpacho, HitPetals;
+
+    public string DespawnFlag, DontMoveFlag;
+    public bool NotMoving;
 
     public SidewaysJumpThru JumpThruLeft, JumpThruRight;
     public DreamNPC(EntityData data, Vector2 offset) : base(data.Position + offset)
@@ -94,6 +265,48 @@ public class DreamNPC : Actor
         InteractSound = data.String("sound", "");
         Outline = data.Bool("outline", true);
         Killable = data.Bool("killable", true);
+        HasGravity = data.Bool("hasGravity", true);
+        Gazpacho = data.Bool("gazpacho", false);
+        HitPetals = data.Bool("petals", false);
+        DespawnFlag = data.String("despawnFlag", "");
+        InteractShake = data.Float("interactShake", -1f);
+        DontMoveFlag = data.String("dontMoveFlag");
+        if (HitPetals)
+        {
+            Color[] colors = [.. data.String("petalColors", "e880b2,a1354c").Split(',').Select(Calc.HexToColor)];
+
+            Petals = new ParticleType(Blood)
+            {
+                Size = 1.1f,
+                LifeMin = 1f,
+                LifeMax = 2f,
+                Color = colors[0],
+                Color2 = colors[1],
+                SourceChooser = new Chooser<MTexture>(GFX.Game["particles/petal"], GFX.Game["particles/shard"]),
+                RotationMode = ParticleType.RotationModes.Random,
+                SpinMin = -6f,
+                SpinMax = 6f,
+                ScaleOut = true,
+                Acceleration = new Vector2(0f, 180f),
+                Friction = 175f,
+                SpeedMultiplier = 0.78f,
+                DirectionRange = 360f,
+            };
+
+            PetalsMinor = new ParticleType(BloodMinor)
+            {
+                LifeMin = 0.5f,
+                LifeMax = 2f,
+                Color = colors[0],
+                Color2 = colors[1],
+                Acceleration = new Vector2(0f, 180f),
+                Friction = 155f,
+                SpeedMultiplier = 0.76f,
+                DirectionRange = 360f,
+            };
+        }
+
+        if (!HasGravity) TreatNaive = true;
         Scale = Vector2.One;
         SFX = new SoundSource(new Vector2(data.Width / 2, data.Height / 2), "");
         Add(SFX);
@@ -102,18 +315,29 @@ public class DreamNPC : Actor
         {
             Add(Talker = new TalkComponent(new Rectangle(-4, 0, data.Width + 8, data.Height), new Vector2(Width / 2, -4), player =>
             {
-                if (!string.IsNullOrEmpty(InteractSound))
-                {
-                    SFX.Play(InteractSound);
-                }
+
                 if (!string.IsNullOrWhiteSpace(GiveEffect))
                 {
                     EffectComponent.GiveEffect(GiveEffect, player);
                     GiveEffect = null;
                 }
-                else if (InteractMove)
+                else
                 {
-                    WalkNow = true;
+                    if (!string.IsNullOrEmpty(InteractSound))
+                    {
+                        SFX.Play(InteractSound);
+                    }
+
+                    if (InteractShake > 0)
+                    {
+                        DeathShaker.ShakeFor(InteractShake, false);
+                    }
+
+                    if (InteractMove)
+                    {
+                        WalkNow = true;
+                        Logger.Debug(nameof(sunset_dream), "wa");
+                    }
                 }
 
                 if (!string.IsNullOrWhiteSpace(InteractFlag))
@@ -129,8 +353,8 @@ public class DreamNPC : Actor
         {
             Position = new(Width / 2f, Height)
         };
-        CharacterSprite.AddLoop("idle", "_idle", 1f);
-        CharacterSprite.AddLoop("walk", "_walk", 0.2f);
+        CharacterSprite.AddLoop("idle", "_idle", 0.2f);
+        CharacterSprite.AddLoop("walk", "_walk", Gazpacho ? 0.025f : 0.2f);
         Add(CharacterSprite);
         CharacterSprite.Play("idle");
         CharacterSprite.Origin = new Vector2(CharacterSprite.Width / 2, CharacterSprite.Height);
@@ -144,11 +368,30 @@ public class DreamNPC : Actor
 
         Component collider = sunset_dreamModule.KelperInterop.CreateNailColliderDelegate?.Invoke((Player player, Vector2 nailDir) =>
         {
-            if (!Dying && Killable)
+            if (player.Scene is Level level)
             {
-                Add(new Coroutine(Die()));
+                if (level.Session.GetFlag("chill_with_the_nail")) return;
+
+                level.Session.SetFlag("chill_with_the_nail", true);
+                level.OnEndOfFrame += () =>
+                {
+                    level.Session.SetFlag("chill_with_the_nail", false);
+                };
+
+                if (!Dying && !NotMoving && Killable)
+                {
+                    Dying = true;
+                    if (Gazpacho)
+                    {
+                        Add(new Coroutine(GazpachoSequence()));
+                    }
+                    else
+                    {
+                        Add(new Coroutine(Die()));
+                    }
+                }
+                sunset_dreamModule.KelperInterop.ConsumeNailSwing?.Invoke();
             }
-            sunset_dreamModule.KelperInterop.ConsumeNailSwingDelegate?.Invoke();
         });
 
         if (collider is not null) Add(collider);
@@ -156,15 +399,21 @@ public class DreamNPC : Actor
         Add(DeathShaker = new Shaker(false));
     }
 
+    private void Level_OnEndOfFrame()
+    {
+        throw new NotImplementedException();
+    }
+
     public IEnumerator Transition(string[] choices)
     {
+        string choice = Calc.Random.Choose(choices);
         CharacterSprite.Play("idle");
-        TransitionSprite = new Sprite(GFX.Game, Calc.Random.Choose(choices))
+        TransitionSprite = new Sprite(GFX.Game, choice)
         {
             Position = new(Width / 2f, Height)
         };
-        TransitionSprite.AddLoop("idle", "_idle", 1f);
-        TransitionSprite.AddLoop("walk", "_walk", 0.2f);
+        TransitionSprite.AddLoop("idle", "_idle", 0.2f);
+        TransitionSprite.AddLoop("walk", "_walk", Gazpacho ? 0.025f : 0.2f);
         Add(TransitionSprite);
         TransitionSprite.Play("idle");
         TransitionSprite.Origin = new Vector2(TransitionSprite.Width / 2, TransitionSprite.Height);
@@ -179,14 +428,27 @@ public class DreamNPC : Actor
         yield return 1f;
 
         TransitionSprite.CloneInto(CharacterSprite);
+        SpritePath = choice;
         Remove(TransitionSprite);
         Dying = false;
         WalkingSequence.Active = true;
+        WalkingTween?.Active = true;
     }
 
     public override void Awake(Scene scene)
     {
         base.Awake(scene);
+
+        if (!string.IsNullOrWhiteSpace(DespawnFlag) && (scene as Level).Session.GetFlag(DespawnFlag))
+        {
+            RemoveSelf();
+        }
+
+        // hardcode it like a beast
+        if ((Scene as Level).Session.GetFlag("sunset_dream_many_npc_kills") && (Scene as Level).Session.Level.StartsWith("bright-"))
+        {
+            RemoveSelf();
+        }
 
         scene.Add(JumpThruLeft = new SidewaysJumpThru(Position, (int)Height, false, "MaxHelpingHand/invisible", 0f, false, false, false, 32, true, false));
         scene.Add(JumpThruRight = new SidewaysJumpThru(Position + Vector2.UnitX * (Width - 8), (int)Height, true, "MaxHelpingHand/invisible", 0f, false, false, false, 32, true, false));
@@ -214,13 +476,81 @@ public class DreamNPC : Actor
 
     public override void Update()
     {
+        if (!string.IsNullOrWhiteSpace(DontMoveFlag))
+        {
+            if ((Scene as Level).Session.GetFlag(DontMoveFlag) && !NotMoving)
+            {
+                NotMoving = true;
+                WalkingSequence.Active = false;
+                WalkingTween?.Active = false;
+            }
+            else if (NotMoving && !(Scene as Level).Session.GetFlag(DontMoveFlag))
+            {
+                NotMoving = false;
+                WalkingSequence.Active = true;
+                WalkingTween?.Active = true;
+            }
+        }
+
         base.Update();
-        if (!OnGround())
+        if (!OnGround() && HasGravity && !Dying && !NotMoving)
         {
             VerticalSpeed += Gravity * Engine.DeltaTime;
-            MoveV(VerticalSpeed * Engine.DeltaTime, OnCollideV);
         }
+        MoveV(VerticalSpeed * Engine.DeltaTime, OnCollideV);
         Scale = Calc.Approach(Scale, Vector2.One, Engine.DeltaTime * 4);
+
+        foreach (DreamNPCCollider component in base.Scene.Tracker.GetComponents<DreamNPCCollider>())
+        {
+            component.Check(this);
+        }
+
+        // hardcode it like a beast
+        if ((Scene as Level).Session.GetFlag("sunset_dream_many_npc_kills") && (Scene as Level).Session.Level.StartsWith("bright-"))
+        {
+            RemoveSelf();
+        }
+    }
+    [OnLoad]
+    public static void Load()
+    {
+        On.Celeste.Spring.ctor_Vector2_Orientations_bool += Spring_ctor_Vector2_Orientations_bool;
+    }
+    [OnUnload]
+    public static void Unload()
+    {
+        On.Celeste.Spring.ctor_Vector2_Orientations_bool -= Spring_ctor_Vector2_Orientations_bool;
+    }
+
+    private static void Spring_ctor_Vector2_Orientations_bool(On.Celeste.Spring.orig_ctor_Vector2_Orientations_bool orig, Spring self, Vector2 position, Spring.Orientations orientation, bool playerCanUse)
+    {
+        orig(self, position, orientation, playerCanUse);
+
+        if (self.Orientation != Spring.Orientations.Floor) return;
+
+        var collider = new DreamNPCCollider((p) =>
+        {
+            if (p.HitSpring(self))
+            {
+                self.BounceAnimate();
+            }
+        })
+        {
+            Collider = new Hitbox(16f, 10f, -8f, -10f)
+        };
+
+        self.Add(collider);
+    }
+
+
+    public bool HitSpring(Spring spring)
+    {
+        if (spring.Orientation == Spring.Orientations.Floor && VerticalSpeed >= 0f)
+        {
+            VerticalSpeed = -160f;
+            return true;
+        }
+        return false;
     }
 
     public void OnBounce(Player player)
@@ -228,7 +558,7 @@ public class DreamNPC : Actor
         if (player.Speed.Y < 0) return;
 
         player.Bounce(Math.Max(player.Y - 4f, Top));
-        Audio.Play("event:/game/general/thing_booped", Position);
+        Audio.Play(Gazpacho ? "event:/modded/sunset_dream/gazpacho" : "event:/game/general/thing_booped", Position);
         Celeste.Freeze(0.02f);
         Scale = new Vector2(1.25f, 0.75f);
 
@@ -252,7 +582,14 @@ public class DreamNPC : Actor
     {
         if (Dying) return;
         float oldY = Y;
-        base.MoveV(moveV, onCollide, pusher);
+        if (HasGravity)
+        {
+            base.MoveV(moveV, onCollide, pusher);
+        }
+        else
+        {
+            base.NaiveMove(Vector2.UnitY * moveV);
+        }
         int delta = (int)(Y - oldY); //this includes all the subpixel stuff, pass it onto the platform instead of the decimal moveV
         JumpThruLeft.Position.Y += delta;
         JumpThruRight.Position.Y += delta;
@@ -261,11 +598,27 @@ public class DreamNPC : Actor
     public new void MoveH(float moveH, Collision onCollide = null, Solid pusher = null)
     {
         if (Dying) return;
-        CharacterSprite.FlipX = Math.Sign(moveH) < 0;
 
         float oldX = X;
-        base.MoveH(moveH, onCollide, pusher);
+        if (HasGravity)
+        {
+            base.MoveH(moveH, onCollide, pusher);
+        }
+        else
+        {
+            base.NaiveMove(Vector2.UnitX * moveH);
+        }
         int delta = (int)(X - oldX); //this includes all the subpixel stuff, pass it onto the platform instead of the decimal moveH
+
+        if (Math.Sign(delta) < 0)
+        {
+            CharacterSprite.FlipX = true;
+        }
+        else if (Math.Sign(delta) > 0)
+        {
+            CharacterSprite.FlipX = false;
+        }
+
         if (Scene.Tracker.GetEntity<Player>() is { } player)
         {
             if (Collidable && player.Collidable && CollideCheck(player))
@@ -339,14 +692,46 @@ public class DreamNPC : Actor
         MoveV((float)((double)toY - (double)Position.Y - (double)movementCounter.Y), onCollide);
     }
 
-    public IEnumerator Die()
+    public IEnumerator GazpachoSequence()
     {
-        Dying = true;
         WalkingSequence.Active = false;
+        WalkingTween?.Active = false;
+        DeathShaker.ShakeFor(0.25f, false);
+
         Level level = Scene as Level;
 
-        level.ParticlesFG.Emit(Blood, Calc.Random.Range(9, 12), Center, new Vector2(2, 2));
-        level.ParticlesFG.Emit(BloodMinor, Calc.Random.Range(14, 20), Center, new Vector2(4, 4));
+        if (level.Tracker.GetEntity<Player>() is Player player)
+        {
+            player.StateMachine.State = Player.StDummy;
+            player.DummyAutoAnimate = true;
+            Audio.Play("event:/modded/sunset_dream/npc_hit_nouse", Center);
+            Celeste.Freeze(0.1f);
+
+            Alarm.Set(player, 0.5f, () =>
+            {
+                player.StateMachine.State = Player.StNormal;
+            });
+        }
+
+        level.Add(new GazpachoHat(CharacterSprite.RenderPosition + new Vector2((CharacterSprite.Width / 2f) - 8f - 4f, -(CharacterSprite.Height + 2f)), Calc.AngleToVector(random.Range(-180, 0) * Calc.DegToRad, random.Range(70f, 180f))));
+
+        yield return 0.5f;
+
+        Dying = false;
+        WalkingSequence.Active = true;
+        WalkingTween?.Active = true;
+    }
+
+    public IEnumerator Die()
+    {
+        SFX?.Stop(false);
+
+        WalkingSequence.Active = false;
+        WalkingTween?.Active = false;
+        Level level = Scene as Level;
+
+        level.ParticlesFG.Emit(HitPetals ? Petals : Blood, Calc.Random.Range(9, 12), Center, new Vector2(2, 2));
+        level.ParticlesFG.Emit(HitPetals ? PetalsMinor : BloodMinor, Calc.Random.Range(14, 20), Center, new Vector2(4, 4));
 
         string[] choices = [.. TransitionChoices.Where(c => !c.Equals(SpritePath))];
 
@@ -374,12 +759,12 @@ public class DreamNPC : Actor
             });
 
             yield return 0.5f;
-            
+
             if (choices.Length >= 1 && !string.IsNullOrWhiteSpace(choices[0]))
             {
                 Audio.Play("event:/modded/sunset_dream/morph", Center);
                 yield return Transition(choices);
-            } 
+            }
             else
             {
                 Entity entity = new(Position);
@@ -394,6 +779,10 @@ public class DreamNPC : Actor
                 (Scene as Level).Displacement.AddBurst(Center, 0.5f, 0, 32, 1f, Ease.CubeOut, Ease.CubeOut);
 
                 Audio.Play("event:/game/05_mirror_temple/seeker_death", Position);
+
+                sunset_dreamModule.Session.UniqueNPCsKilled.Add(SourceId);
+                //Logger.Debug(nameof(sunset_dream), $"Unique NPCs killed: {sunset_dreamModule.Session.UniqueNPCsKilled.Count}");
+                level.Session.SetCounter("sunset_dream_npc_kills", sunset_dreamModule.Session.UniqueNPCsKilled.Count);
             }
 
 
@@ -401,20 +790,61 @@ public class DreamNPC : Actor
     }
     public IEnumerator Sequence()
     {
-        yield return random.Range(WalkIntervalMin, WalkIntervalMax);
-
         while (true)
         {
+            float interval = random.Range(WalkIntervalMin, WalkIntervalMax);
+            float wait = 0f;
+            while (wait < interval)
+            {
+                if (WalkNow)
+                {
+                    break;
+                }
+                yield return null;
+                wait += Engine.DeltaTime;
+            }
+
+            RandomTimer = 0.1f;
+            while (true)
+            {
+                if (WalkNow)
+                {
+                    break;
+                }
+                if (RandomTimer >= 0.1f)
+                {
+                    RandomTimer = 0;
+                    if (random.Chance(WalkChance))
+                    {
+                        break;
+                    }
+                }
+                RandomTimer += Engine.DeltaTime;
+                yield return null;
+            }
+
             bool shouldMove = true;
             float distance = 0f;
             while (true)
             {
+                bool wasPlayerLove = false;
                 shouldMove = true;
                 distance = random.Choose(-WalkDistance, WalkDistance);
 
                 if (Scene.Tracker.GetEntity<Player>() is { } player)
                 {
-                    distance = random.Chance(PlayerLove) ? WalkDistance : -WalkDistance;
+                    if (random.Chance(PlayerLove))
+                    {
+                        if (PlayerLove > 0.5)
+                        {
+                            wasPlayerLove = true;
+                        }
+                        distance = WalkDistance;
+                    }
+                    else
+                    {
+                        distance = -WalkDistance;
+                    }
                     if (player.Center.X < Center.X) distance *= -1;
                 }
                 TargetX = X + distance;
@@ -430,7 +860,7 @@ public class DreamNPC : Actor
                     //Logger.Debug(nameof(sunset_dream), "i'd fall down a ledge");
                     shouldMove = false;
                 }
-                else if (CollideCheck<Player>())
+                else if (CollideCheck<Player>() && !wasPlayerLove && !Gazpacho)
                 {
                     //Logger.Debug(nameof(sunset_dream), "there was a player in the way");
                     shouldMove = false;
@@ -482,54 +912,24 @@ public class DreamNPC : Actor
             }
 
             TargetX = null;
-
-            float interval = random.Range(WalkIntervalMin, WalkIntervalMax);
-            float wait = 0f;
-            while (wait < interval)
-            {
-                if (WalkNow)
-                {
-                    break;
-                }
-                yield return null;
-                wait += Engine.DeltaTime;
-            }
-            RandomTimer = 0.1f;
-            while (true)
-            {
-                if (WalkNow)
-                {
-                    break;
-                }
-                if (RandomTimer >= 0.1f)
-                {
-                    RandomTimer = 0;
-                    if (random.Chance(WalkChance))
-                    {
-                        break;
-                    }
-                }
-                RandomTimer += Engine.DeltaTime;
-                yield return null;
-            }
         }
     }
 
     public IEnumerator Walk(float move, float duration)
     {
-        Talker?.Enabled = false;
+        (Talker?.UI as UpCloseTalkUI)?.HideTalker = true;
         CharacterSprite.Play("walk");
-        float currentX = X;
+        float initialX = X;
         float targetX = X + move;
-        Tween.Set(this, Tween.TweenMode.Oneshot, duration, Ease.Linear, (t) =>
+        WalkingTween = Tween.Set(this, Tween.TweenMode.Oneshot, duration, Ease.Linear, (t) =>
         {
-            float target = Calc.LerpClamp(currentX, targetX, t.Eased);
+            float target = Calc.LerpClamp(initialX, targetX, t.Eased);
             MoveToX(target);
         });
         yield return duration;
         CharacterSprite.Play("idle");
         WalkNow = false;
-        Talker?.Enabled = true;
+        (Talker?.UI as UpCloseTalkUI)?.HideTalker = false;
     }
 
     public override void Render()

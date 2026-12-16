@@ -13,4 +13,15 @@
 		<Loop id="spin" path="spin" frames="0*10,1-10" delay="0.08"/>
 		<Loop id="fastspin" path="spin" delay="0.08"/>
 	</sunsetquasar_dreammap_rose_heart_gui>
+
+	<sunset_dream_hard_to_get_strawberry path="collectables/sunsetquasar/dreammap/hardToGetStrawberry/" start="idle">
+    	<Center />
+	
+    	<Loop id="idle" path="normal" delay=".1" frames="0-6,0-6,0-6,0-6,0-7" />
+    	<Loop id="noFlash" path="normal" delay=".1" frames="0-6"/>
+    	<Anim id="collect" path="normal" delay=".07" frames="7-11"/>
+
+		<Anim id="fade_wow" path="normal" delay=".1" frames="12-26"/>
+  	</sunset_dream_hard_to_get_strawberry>
+
 </Sprites>

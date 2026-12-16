@@ -21,6 +21,8 @@ public class WarpTrigger : Trigger
     public Vector2? RelativeOffset = null;
 
     public bool Blocked = false;
+
+    public float? BlockySize; 
     public WarpTrigger(EntityData data, Vector2 offset) : base(data, offset)
     {
         NeedsGrounded = data.Bool("needsGrounded", false);
@@ -33,6 +35,10 @@ public class WarpTrigger : Trigger
         Sound = data.String("sound", "");
         PassThrough = data.Bool("passthrough", false);
         DummyTime = data.Float("dummyTime", 1f);
+
+        BlockySize = data.Float("blockySize", -1);
+        if (BlockySize < 0) BlockySize = null;
+
         if (data.Bool("relative", true))
         {
             RelativeOffset = data.Vector2("relativeOffsetX", "relativeOffsetY", Vector2.Zero);
@@ -91,7 +97,7 @@ public class WarpTrigger : Trigger
         SnapshotManager.Get(Scene as Level).Alpha = 1;
         SnapshotManager.RenderToBuffer(Scene as Level);
         if (!string.IsNullOrWhiteSpace(Sound)) Audio.Play(Sound, player.Center);
-        player.Add(new Coroutine(Teleportation.FadeWarp(player, Destination, Sine, Melt, Fade, SpawnIndex, Duration, RelativeOffset, DummyTime))
+        player.Add(new Coroutine(Teleportation.FadeWarp(player, Destination, Sine, Melt, Fade, SpawnIndex, Duration, RelativeOffset, DummyTime, BlockySize))
         {
             UseRawDeltaTime = true
         });

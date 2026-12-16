@@ -35,9 +35,6 @@ internal class Bouncy : IPlayerEffect
     public void Apply(Level level)
     {
         level.Session.SetFlag("sunset_dream_enable_bounce", true);
-
-        Player player = level.Tracker.GetEntity<Player>();
-        player.normalHitbox.Width = 10;
     }
     public void Remove(Level level)
     {

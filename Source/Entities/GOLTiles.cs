@@ -69,9 +69,19 @@ public class GOLTiles : Solid
         CanEdit = data.Bool("canEdit", false);
         AddTag(Tags.PauseUpdate);
 
-        tileDataFg = GenerateTileMap(data.String("tilemapFG", "0"));
-        tileDataBg = GenerateTileMap(data.String("tilemapBG", "0"));
+        Chance = data.Float("chance", 50f) / 100f;
 
+        if (Chance != 0)
+        {
+            tileDataFg = new VirtualMap<char>(data.Width / 8, data.Height / 8, '0');
+            tileDataBg = new VirtualMap<char>(data.Width / 8, data.Height / 8, '0');
+        } 
+        else
+        {
+            tileDataFg = GenerateTileMap(data.String("tilemapFG", "0"));
+            tileDataBg = GenerateTileMap(data.String("tilemapBG", "0"));
+        }
+        
         StepPeriod = data.Float("stepTime", 0.25f);
 
         Add(new Coroutine(Sequence()));
@@ -88,7 +98,6 @@ public class GOLTiles : Solid
 
         TileTypesFg = data.String("tileTypesFg", "hklnm");
         TileTypesBg = data.String("tileTypesBg", "12345");
-        Chance = data.Float("chance", 50f) / 100f;
 
         Collider = solidGrid = new Grid(tileDataFg.Columns, tileDataFg.Rows, 8f, 8f);
 
@@ -297,7 +306,7 @@ public class GOLTiles : Solid
 
                 UpdateComponents();
             }
-            else if (mouseState.RightButton == ButtonState.Pressed)
+            else if (mouseState.RightButton == ButtonState.Pressed && prevState.RightButton != ButtonState.Pressed)
             {
                 BGToggle = !BGToggle;
             }

@@ -10,21 +10,26 @@ namespace Celeste.Mod.sunset_dream.Entities;
 public class CampfireSleep : CutsceneEntity
 {
     private Player player;
+    CampfireSleepTrigger trigger;
 
     private Bonfire bonfire;
 
     public bool Teleport = false;
 
-    public CampfireSleep(Player player)
+    InvisibleBarrier barrier;
+
+    public CampfireSleep(Player player, CampfireSleepTrigger trigger)
         : base(fadeInOnSkip: false, endingChapterAfter: true)
     {
         this.player = player;
+        this.trigger = trigger;
     }
 
     public override void OnBegin(Level level)
     {
-        bonfire = Scene.Tracker.GetEntity<Bonfire>();
+        bonfire = level.Tracker.GetEntity<Bonfire>();
         Add(new Coroutine(Cutscene()));
+        level.Add(barrier = new InvisibleBarrier(new Vector2(872, -272), 8, 80));
     }
 
     private IEnumerator Cutscene()
@@ -36,6 +41,7 @@ public class CampfireSleep : CutsceneEntity
         {
             yield return 0.1f;
             yield return player.DummyWalkTo(bonfire.X - 12f);
+            Logger.Debug(nameof(sunset_dream), $"{player.CenterX}, {bonfire.X}");
             yield return 0.1f;
             player.Facing = Facings.Right;
             player.DummyAutoAnimate = false;
@@ -76,6 +82,8 @@ public class CampfireSleep : CutsceneEntity
 
     public override void OnEnd(Level level)
     {
+        barrier?.RemoveSelf();
+
         Get<Coroutine>()?.RemoveSelf();
         if (WasSkipped) Teleport = true;
         player.DummyAutoAnimate = false;
@@ -85,12 +93,19 @@ public class CampfireSleep : CutsceneEntity
         } else
         {
             player.StateMachine.State = Player.StNormal;
+            trigger.Collidable = trigger.Active = true;
         }
         
         if (WasSkipped && bonfire != null) {
             player.MoveToX(bonfire.X - 24f);
+            player.Y = bonfire.Y;
+            player.Speed = Vector2.Zero;
+            player.DummyGravity = true;
+            player.DummyFriction = true;
+            player.DummyAutoAnimate = false;
             player.Sprite.Play("sleep");
             player.Sprite.SetAnimationFrame(player.Sprite.CurrentAnimationTotalFrames - 1);
+            player.Facing = Facings.Right;
         }
     }
 }
@@ -99,6 +114,7 @@ public class CampfireSleep : CutsceneEntity
 public class CampfireSleepTrigger : Trigger
 {
     public bool PlayerInside = false;
+    public CampfireSleep cutscene;
     public CampfireSleepTrigger(EntityData data, Vector2 offset) : base(data, offset) 
     {
 
@@ -107,9 +123,17 @@ public class CampfireSleepTrigger : Trigger
     public override void OnEnter(Player player)
     {
         base.OnEnter(player);
-        if (PlayerInside) return;
+    }
+
+    public override void OnStay(Player player)
+    {
+        base.OnStay(player);
+        if (cutscene is not null && cutscene.Running) return;
+        if (!player.OnGround() || PlayerInside) return;
         PlayerInside = true;
-        Scene.Add(new CampfireSleep(player));
+
+        Scene.Add(cutscene = new CampfireSleep(player, this));
+        Collidable = Active = false;
     }
 
     public override void Update()

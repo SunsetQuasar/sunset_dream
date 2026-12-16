@@ -1,1 +1,3 @@
 SnipUndercover - TemporarySpriteBatch source code, as well as code for rendering the player with a shader
+
+Albcat, Donker19, Banana 23, ThySirSlime, Xelk, YeetTheTable - NPC sprites

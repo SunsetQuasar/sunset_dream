@@ -6,4 +6,10 @@
   <decal path="sunsetquasar/dreammap/grass/algae*">
     <banner speed="2" amplitude="2" sliceSize="1" sliceSinIncrement="0.05" easeDown="false" offset="-2" onlyIfWindy="false" />
   </decal>
+  <decal path="sunsetquasar/dreammap/brokenwall">
+    <overlay />
+  </decal>
+  <decal path="sunsetquasar/dreammap/trees/grave">
+    <flagSwap flag="sunset_dream_many_npc_kills" onPath="decals/sunsetquasar/dreammap/trees/grave" offPath="decals/sunsetquasar/dreammap/trees/graveNothing" />
+  </decal>
 </decals>

@@ -44,7 +44,7 @@ public class sunset_dreamModule : EverestModule
     {
         public delegate Component CreateNailColliderDelegateDelegate(Delegate action, params object[] parameters);
         public static CreateNailColliderDelegateDelegate CreateNailColliderDelegate;
-        public static Action ConsumeNailSwingDelegate;
+        public static Action ConsumeNailSwing;
     }
 
     public static sunset_dreamModule Instance { get; private set; }
@@ -96,8 +96,11 @@ public class sunset_dreamModule : EverestModule
 #if DEBUG 
         Everest.Events.Player.OnSpawn += Player_OnSpawn;
 #endif
+
         hook_orig_Pause = new ILHook(typeof(Level).GetMethod("orig_Pause", BindingFlags.Public | BindingFlags.Instance), modOrigPause);
         On.Celeste.Level.Pause += Level_Pause;
+
+        IL.Celeste.Postcard.BeforeRender += Postcard_BeforeRender;
 
         EffectComponent.Load();
         IPlayerEffect.Load();
@@ -110,7 +113,30 @@ public class sunset_dreamModule : EverestModule
         typeof(KelperInterop).ModInterop();
     }
 
-    private void Player_OnSpawn(Player obj)
+    private static void Postcard_BeforeRender(ILContext il)
+    {
+        ILCursor cursor = new(il);
+
+        if (cursor.TryGotoNext(MoveType.After, instr => instr.MatchCallOrCallvirt<Color>("get_Black")))
+        {
+            cursor.EmitLdarg0();
+            cursor.EmitDelegate(ModPostcardNameColor);
+        }
+    }
+
+    public static Color ModPostcardNameColor(Color orig, Postcard self)
+    {
+        if (self.postcard.AtlasPath.Equals("sunsetquasar/dreammap/postcard"))
+        {
+            return Color.Pink;
+        } 
+        else
+        {
+            return orig;
+        }
+    }
+
+    private static void Player_OnSpawn(Player obj)
     {
         EffectComponent.GetEffect();
     }
@@ -269,6 +295,8 @@ public class sunset_dreamModule : EverestModule
 #endif
         hook_orig_Pause?.Dispose();
         On.Celeste.Level.Pause -= Level_Pause;
+
+        IL.Celeste.Postcard.BeforeRender -= Postcard_BeforeRender;
 
         EffectComponent.Unload();
         IPlayerEffect.Unload();

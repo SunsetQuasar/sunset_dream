@@ -49,7 +49,7 @@ public class JankPieces : Backdrop
         for (int i = 0; i < Pieces.Length; i++)
         {
             Pieces[i].pos = new Vector2(Calc.Random.NextFloat(320f), Calc.Random.NextFloat(180f));
-            Pieces[i].speed = Calc.AngleToVector((data.AttrFloat("angle", 230f) * Calc.DegToRad) + Calc.Random.Range(-data.AttrFloat("angleRange", 10), data.AttrFloat("angleRange", 10)), Calc.Random.Range(data.AttrFloat("speedMin", 13f), data.AttrFloat("speedMax", 52f)));
+            Pieces[i].speed = Calc.AngleToVector((data.AttrFloat("angle", 230f) + Calc.Random.Range(-data.AttrFloat("angleRange", 10), data.AttrFloat("angleRange", 10))) * Calc.DegToRad, Calc.Random.Range(data.AttrFloat("speedMin", 13f), data.AttrFloat("speedMax", 52f)));
             Pieces[i].rotation = (data.AttrFloat("rotation", 0) + Calc.Random.Range(-data.AttrFloat("rotationRange", 180), data.AttrFloat("rotationRange", 180))) * Calc.DegToRad;
             Pieces[i].rotationSpeed = Calc.Random.Range(data.AttrFloat("rotationSpeedMin", -10), data.AttrFloat("rotationSpeedMax", 10)) * Calc.DegToRad;
             Pieces[i].parallax = Calc.Random.Range(parallaxMin, parallaxMax);
