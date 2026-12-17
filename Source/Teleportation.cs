@@ -112,7 +112,9 @@ public static class Teleportation
             //wait a frame because bullshit :middle_finger: fuck youuuu "look at my lock modes!"
             yield return null;
             ec.ApplyEffect(null, fast_particles: true);
-            yield return 0.65f;
+            yield return 0.3f;
+            player.Drop();
+            yield return 0.35f;
         }
         const float timeFactor = 0.0005f;
 
@@ -170,7 +172,10 @@ public static class Teleportation
             player.Remove(timeRateModifier);
         }
         Level level = player.Scene as Level;
-        if (setDreaming != level.Session.Dreaming)
+
+        bool changed_dreaming = setDreaming.HasValue && setDreaming != level.Session.Dreaming;
+
+        if (changed_dreaming)
         {
             // swap hashset elements #scuffed
             EntityID[] keys = new EntityID[level.Session.Keys.Count];
@@ -213,7 +218,9 @@ public static class Teleportation
             Vector2 roomRelativePos = player.Position - levelOffset;
 
             leader = player.Get<Leader>();
-            if (setDreaming != level.Session.Dreaming)
+
+            Leader.StoreStrawberries(leader);
+            if (changed_dreaming)
             {
                 leader.LoseFollowers();
             }
@@ -298,7 +305,9 @@ public static class Teleportation
                 hold.Entity.RemoveTag(Tags.Global);
             }
 
-            if (setDreaming != level.Session.Dreaming)
+            Leader.RestoreStrawberries(leader);
+
+            if (changed_dreaming)
             {
                 leader.PastPoints.Clear();
                 foreach (EntityID key in level.Session.Keys)
@@ -325,6 +334,7 @@ public static class Teleportation
             player.Speed = Vector2.Zero;
 
             level.Session.Dreaming = setDreaming ?? level.Session.Dreaming;
+            
             //level.DoScreenWipe(wipeIn: true);
             level.Add(new AfterTeleport(player, error));
         };

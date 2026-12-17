@@ -102,6 +102,8 @@ public class sunset_dreamModule : EverestModule
 
         IL.Celeste.Postcard.BeforeRender += Postcard_BeforeRender;
 
+        On.Celeste.Strawberry.Added += Strawberry_Added;
+
         EffectComponent.Load();
         IPlayerEffect.Load();
         EffectStorage.Load();
@@ -111,6 +113,40 @@ public class sunset_dreamModule : EverestModule
 
         typeof(ExtendedVariantInterop).ModInterop();
         typeof(KelperInterop).ModInterop();
+    }
+
+    //don't spawn another golden if the player is already holding one. abysmal
+    private static void Strawberry_Added(On.Celeste.Strawberry.orig_Added orig, Strawberry self, Scene scene)
+    {
+        orig(self, scene);
+
+        Console.WriteLine((scene as Level).Session.Area.SID);
+        if (self.Golden && scene is Level level && level.Session.Area.SID.Equals("sunsetquasar/dreammap/map"))
+        {
+            scene.OnEndOfFrame += () =>
+            {
+                if (scene.Tracker.GetEntity<Player>() is Player player && player.Get<Leader>() is Leader leader)
+                {
+                    foreach(Follower f in leader.Followers)
+                    {
+                        if (f.Entity is Strawberry s)
+                        {
+                            if (s == self)
+                            {
+                                //all good, you're the safe golden
+                                return;
+                            }
+                            else if (s.Golden)
+                            {
+                                //
+                                self.RemoveSelf();
+                                break;
+                            }
+                        }
+                    }
+                }
+            };
+        }
     }
 
     private static void Postcard_BeforeRender(ILContext il)
@@ -297,6 +333,8 @@ public class sunset_dreamModule : EverestModule
         On.Celeste.Level.Pause -= Level_Pause;
 
         IL.Celeste.Postcard.BeforeRender -= Postcard_BeforeRender;
+
+        On.Celeste.Strawberry.Added -= Strawberry_Added;
 
         EffectComponent.Unload();
         IPlayerEffect.Unload();

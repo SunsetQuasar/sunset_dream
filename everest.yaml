@@ -58,3 +58,5 @@
     Version: 0.4.9.4
   - Name: GameHelper
     Version: 1.11.3
+  - Name: BlixelHelper
+    Version: 1.2.0

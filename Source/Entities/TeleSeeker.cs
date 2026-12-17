@@ -46,11 +46,11 @@ public class TeleSeeker : Seeker
 
     public override void Update()
     {
-        if (!(Scene as Level).Session.GetFlag(RequiredFlag))
+        if (!string.IsNullOrWhiteSpace(RequiredFlag) && !(Scene as Level).Session.GetFlag(RequiredFlag))
         {
             return;
         }
-        if (!Visible && !Collidable && (Scene as Level).Session.GetFlag(RequiredFlag))
+        if (!Visible && !Collidable && (string.IsNullOrWhiteSpace(RequiredFlag) || (Scene as Level).Session.GetFlag(RequiredFlag)))
         {
             Visible = Collidable = true;
         }

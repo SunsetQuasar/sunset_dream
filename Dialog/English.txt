@@ -1,3 +1,4 @@
+sunsetquasar_dreammap=Dreams of Mt. Celeste
 sunsetquasar_dreammap_map=Dreams of Mt. Celeste
 sunsetquasar_dreammap_map_postcard={# ffffff}Warning!{#}{n}{# FFBB66}-{#} {# eeffff}This map contains flashing lights!{#}{n} {# FFBB66}-{#} {# ffeeff}This map is intended to be played in a single session. Progress is only saved using {#FFEEAA}Save and Quit.{#}{n}{# FFBB66}-{#} {# ffffee}When dreaming, the {# FFEEAA}Dream Menu {# ffffee}option becomes available on the pause menu.{#}
 

@@ -56,3 +56,5 @@
     Version: 1.13.7
   - Name: auspicioushelper
     Version: 0.4.9.4
+  - Name: GameHelper
+    Version: 1.11.3
