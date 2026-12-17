@@ -1,6 +1,6 @@
 - Name: sunset_dream
   DLL: bin/sunset_dream.dll
-  Version: 0.1.0
+  Version: 0.1.1
   Dependencies:
   - Name: Everest
     Version: 1.6722.0
