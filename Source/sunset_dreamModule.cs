@@ -120,7 +120,6 @@ public class sunset_dreamModule : EverestModule
     {
         orig(self, scene);
 
-        Console.WriteLine((scene as Level).Session.Area.SID);
         if (self.Golden && scene is Level level && level.Session.Area.SID.Equals("sunsetquasar/dreammap/map"))
         {
             scene.OnEndOfFrame += () =>
